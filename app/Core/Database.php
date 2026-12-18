@@ -39,7 +39,11 @@ final class Database
         $pdo->beginTransaction();
         try {
             $result = $fn($pdo);
-            $pdo->commit();
+            // MySQL DDL statements implicitly commit — the transaction may already be
+            // gone by the time we get here, so guard the commit as well.
+            if ($pdo->inTransaction()) {
+                $pdo->commit();
+            }
             return $result;
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
