@@ -10,19 +10,32 @@ use Tests\DatabaseTestCase;
 
 final class MigratorAndSeederTest extends DatabaseTestCase
 {
-    public function testAll16TablesExistAndMigratorIsIdempotent(): void
+    public function testAllTablesExistAndMigratorIsIdempotent(): void
     {
         $tables = $this->listTables($this->db);
         $expected = [
+            'announcement_reads',
+            'announcements',
             'audit_logs',
+            'bot_logs',
+            'checks',
+            'customer_followups',
             'customer_notes',
+            'customer_tag_links',
+            'customer_tags',
             'customers',
+            'installment_plans',
+            'installments',
             'inventory_movements',
             'invoice_items',
             'invoice_sequences',
             'invoices',
             'jobs',
+            'loyalty_tiers',
+            'organization_contacts',
+            'organization_profiles',
             'permissions',
+            'product_batches',
             'products',
             'role_permissions',
             'roles',
@@ -33,7 +46,7 @@ final class MigratorAndSeederTest extends DatabaseTestCase
         ];
         sort($expected);
         $this->assertSame($expected, $tables);
-        $this->assertCount(16, $tables);
+        $this->assertCount(29, $tables);
 
         // Second migration run applies nothing
         $newlyApplied = $this->migrateDatabase($this->db);
@@ -48,6 +61,8 @@ final class MigratorAndSeederTest extends DatabaseTestCase
         $this->assertSame(3, (int) $this->db->fetchColumn('SELECT COUNT(*) FROM roles'));
         $this->assertSame(5, (int) $this->db->fetchColumn('SELECT COUNT(*) FROM shipping_methods'));
         $this->assertSame(28, (int) $this->db->fetchColumn('SELECT COUNT(*) FROM permissions'));
+        $this->assertSame(4, (int) $this->db->fetchColumn('SELECT COUNT(*) FROM loyalty_tiers'));
+        $this->assertSame(4, (int) $this->db->fetchColumn('SELECT COUNT(*) FROM customer_tags'));
 
         $permsFor = function (string $roleSlug): array {
             $rows = $this->db->fetchAll(

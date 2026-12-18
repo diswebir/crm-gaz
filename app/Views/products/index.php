@@ -13,12 +13,25 @@ $curr = (string) ($currencyCode ?? 'IRT');
         <?php endif; ?>
       </p>
     </div>
-    <?php if ($canManage): ?>
-      <a href="<?= e(url('/products/create')) ?>" class="btn-primary self-start sm:self-auto">
-        <?= icon('plus', 'w-4 h-4') ?>
-        <span>افزودن محصول</span>
+    <div class="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+      <a href="<?= e(url('/products/expiring')) ?>" class="btn-secondary text-xs">
+        <?= icon('clock', 'w-4 h-4') ?>
+        <span>هشدار انقضا</span>
+        <?php if (!empty($expiringCount)): ?>
+          <span class="badge-warning num px-1.5 py-0"><?= e(fa((int) $expiringCount)) ?></span>
+        <?php endif; ?>
       </a>
-    <?php endif; ?>
+      <?php if ($canManage): ?>
+        <a href="<?= e(url('/products/import')) ?>" class="btn-secondary text-xs">
+          <?= icon('upload', 'w-4 h-4') ?>
+          <span>ورود اکسل</span>
+        </a>
+        <a href="<?= e(url('/products/create')) ?>" class="btn-primary text-xs">
+          <?= icon('plus', 'w-4 h-4') ?>
+          <span>افزودن محصول</span>
+        </a>
+      <?php endif; ?>
+    </div>
   </div>
 
   <!-- Filters -->

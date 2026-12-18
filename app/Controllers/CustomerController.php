@@ -15,11 +15,18 @@ use App\Core\View;
 use App\Policies\AuthorizationService;
 use App\Policies\CustomerPolicy;
 use App\Repositories\CustomerRepository;
+use App\Repositories\CustomerTagRepository;
+use App\Repositories\FinanceRepository;
+use App\Repositories\FollowupRepository;
+use App\Repositories\LoyaltyTierRepository;
+use App\Repositories\OrganizationRepository;
 use App\Repositories\ShippingMethodRepository;
 use App\Repositories\UserRepository;
 use App\Services\AuthService;
+use App\Services\CustomerExportService;
 use App\Services\CustomerProfileService;
 use App\Services\CustomerService;
+use App\Services\LoyaltyService;
 
 final class CustomerController
 {
@@ -33,6 +40,12 @@ final class CustomerController
         private readonly CustomerService $customers,
         private readonly CustomerProfileService $profile,
         private readonly CustomerRepository $customerRepo,
+        private readonly CustomerTagRepository $tags,
+        private readonly LoyaltyTierRepository $tiers,
+        private readonly LoyaltyService $loyalty,
+        private readonly FollowupRepository $followups,
+        private readonly OrganizationRepository $orgs,
+        private readonly CustomerExportService $exporter,
         private readonly UserRepository $users,
         private readonly ShippingMethodRepository $shipping,
         private readonly RateLimiter $limiter,
@@ -52,18 +65,29 @@ final class CustomerController
             'channel' => trim((string) $request->query('channel', '')),
             'customer_type' => trim((string) $request->query('customer_type', '')),
             'assigned_to' => $canViewAll ? trim((string) $request->query('assigned_to', '')) : '',
+            'city' => trim((string) $request->query('city', '')),
+            'tag_id' => trim((string) $request->query('tag_id', '')),
+            'loyalty_tier_id' => trim((string) $request->query('loyalty_tier_id', '')),
+            'from' => trim((string) $request->query('from', '')),
+            'to' => trim((string) $request->query('to', '')),
+            'inactive_days' => trim((string) $request->query('inactive_days', '')),
         ];
         $page = max(1, (int) $request->query('page', 1));
         $result = $this->customers->list($actor, $filters, $page, 20);
+        $ids = array_map(static fn(array $c): int => (int) $c['id'], $result['items']);
 
         return Response::html($this->view->render('customers/index', [
             'title' => 'مدیریت مشتریان',
             'result' => $result,
+            'customerTagsMap' => $this->tags->forCustomers($ids),
+            'allTags' => $this->tags->listAll(),
+            'allTiers' => $this->tiers->listAll(),
             'filters' => $filters,
             'channels' => CustomerService::CHANNELS,
             'types' => CustomerService::TYPES,
             'canViewAll' => $canViewAll,
             'canTransfer' => $canTransfer,
+            'canExport' => $this->authz->can($actor, 'customers.export'),
             'staffList' => ($canViewAll || $canTransfer) ? $this->users->listActive() : [],
         ]));
     }
@@ -159,6 +183,12 @@ final class CustomerController
             'canTransfer' => $canTransfer,
             'canCreateInvoice' => $this->policy->canCreateInvoiceFor($actor, $data['customer']),
             'isAdminOrManager' => $this->authz->isAdminOrManager($actor),
+            'customerTags' => $this->tags->forCustomer($id),
+            'allTags' => $this->tags->listAll(),
+            'loyaltyProgress' => $this->loyalty->progressForCustomer($id),
+            'followups' => $this->followups->forCustomer($id),
+            'orgProfile' => $data['customer']['customer_type'] === 'organization' ? $this->orgs->findProfile($id) : null,
+            'orgContacts' => $data['customer']['customer_type'] === 'organization' ? $this->orgs->listContacts($id) : [],
             'staffList' => $canTransfer ? $this->users->listActive((int) $data['customer']['assigned_to']) : [],
         ]));
     }
@@ -236,5 +266,37 @@ final class CustomerController
         ], $rows);
 
         return Response::apiSuccess(['items' => $items]);
+    }
+
+    public function export(Request $request): Response
+    {
+        $actor = $this->auth->user();
+        $canViewAll = $this->authz->can($actor, 'customers.view_all');
+        $post = $request->post();
+        $format = trim((string) ($post['format'] ?? 'xlsx'));
+        $scopeMode = trim((string) ($post['scope'] ?? 'filtered'));
+        $selectedRaw = $post['customer_ids'] ?? [];
+        $selectedIds = ($scopeMode === 'selected' && is_array($selectedRaw))
+            ? array_values(array_filter(array_map('intval', $selectedRaw), static fn(int $i): bool => $i > 0))
+            : [];
+        $colsRaw = $post['columns'] ?? CustomerExportService::DEFAULT_COLUMNS;
+        $columns = is_array($colsRaw) ? array_map('strval', $colsRaw) : CustomerExportService::DEFAULT_COLUMNS;
+
+        $filters = [
+            'q' => trim((string) ($post['q'] ?? '')),
+            'channel' => trim((string) ($post['channel'] ?? '')),
+            'customer_type' => trim((string) ($post['customer_type'] ?? '')),
+            'assigned_to' => $canViewAll ? trim((string) ($post['assigned_to'] ?? '')) : '',
+            'city' => trim((string) ($post['city'] ?? '')),
+            'tag_id' => trim((string) ($post['tag_id'] ?? '')),
+            'loyalty_tier_id' => trim((string) ($post['loyalty_tier_id'] ?? '')),
+            'from' => trim((string) ($post['from'] ?? '')),
+            'to' => trim((string) ($post['to'] ?? '')),
+            'inactive_days' => trim((string) ($post['inactive_days'] ?? '')),
+        ];
+
+        $this->session->release();
+        $out = $this->exporter->export($actor, $format, $filters, $selectedIds, $columns, $request);
+        return Response::binary($out['bytes'], $out['content_type'], 'attachment', $out['filename']);
     }
 }

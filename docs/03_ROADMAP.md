@@ -13,7 +13,7 @@
 
 ---
 
-## Phase 1 — MVP (حداقل‌های اجرایی قابل استفاده) (`3 / 13 DONE`)
+## Phase 1 — MVP (حداقل‌های اجرایی قابل استفاده) (`DONE — 13 / 13`)
 
 هدف: تحویل یک سیستم کامل، قابل نصب روی cPanel بدون ترمینال، امن و تست‌شده برای مدیریت کارمندان، محصولات، مشتریان، پروفایل ۳۶۰ درجه، فاکتورها (با چاپ A4/حرارتی و PDF فارسی RTL) و داشبوردهای نقش‌محور.
 
@@ -35,9 +35,22 @@
 
 ---
 
-## Phase 2 — استقرار کامل قابلیت‌ها (`PLANNED — JIT`)
+## Phase 2 — استقرار کامل قابلیت‌ها (`DONE — 12 / 12`)
 
-*(فایل‌های تسک در `docs/tasks/phase-2-full/` پس از تأیید فاز ۱ تولید می‌شوند.)*
+- [x] [`P2-T01`](./tasks/phase-2-full/P2-T01-migrations-seeds-and-vendor-bundles.md) — Phase 2 Migrations, Seeds, Vendor Bundles & Branding Alignment
+- [x] [`P2-T02`](./tasks/phase-2-full/P2-T02-bulk-product-import.md) — Bulk Product Import via Excel/CSV & Template *(FR-01)*
+- [x] [`P2-T03`](./tasks/phase-2-full/P2-T03-product-batches-and-expiry.md) — Product Batches, Expiry Dates & Near-Expiry Alerts *(ENH-01)*
+- [x] [`P2-T04`](./tasks/phase-2-full/P2-T04-global-search-and-advanced-filters.md) — Global Command Palette (`Ctrl+K`) & Advanced Customer Filter *(FR-04, FR-10, ENH-03)*
+- [x] [`P2-T05`](./tasks/phase-2-full/P2-T05-loyalty-tiers-and-gamification.md) — Customer Loyalty Tiers & Gamification *(FR-06)*
+- [x] [`P2-T06`](./tasks/phase-2-full/P2-T06-b2b-tags-and-followups.md) — B2B Organization Profiles, Seasonal Tags & Follow-ups *(FR-13, ENH-04, ENH-08)*
+- [x] [`P2-T07`](./tasks/phase-2-full/P2-T07-installments-and-sayadi-checks.md) — Installment Sales, Sayadi Checks & Private Check Images *(FR-14)*
+- [x] [`P2-T08`](./tasks/phase-2-full/P2-T08-customer-export-excel-and-pdf.md) — Customer Export to Excel & RTL PDF with Purchased Products *(FR-12)*
+- [x] [`P2-T09`](./tasks/phase-2-full/P2-T09-analytics-and-chartjs.md) — Analytics Dashboard & Local `Chart.js` Reports *(FR-09, No AI)*
+- [x] [`P2-T10`](./tasks/phase-2-full/P2-T10-queue-and-bale-telegram-bots.md) — Async MySQL Job Queue & Bale/Telegram Bots *(FR-17, No Proxy)*
+- [x] [`P2-T11`](./tasks/phase-2-full/P2-T11-announcements-and-audit-viewer.md) — Internal Announcements (Read Receipts) & Audit Log Viewer *(FR-19, ENH-05)*
+- [x] [`P2-T12`](./tasks/phase-2-full/P2-T12-backups-cpanel-zip-and-phase2-gate.md) — Pure-PHP Backups, cPanel ZIP Packager & Phase 2 Gate *(ENH-06, FR-15, FR-18)*
+
+**گیت خروجی فاز ۲:** اجرای کامل تست‌ها، پیش‌نمایش زنده، خلاصه فارسی و تأیید کاربر ← سپس تولید فایل‌های تسک فاز ۳.
 
 - **`FR-01` (Bulk Import):** ورود گروهی محصولات با Excel (`.xlsx`/`.csv`) + فایل نمونه، پیش‌نمایش اعتبارسنجی و گزارش خطای سطربه‌سطر.
 - **`FR-04` & `FR-10`:** جستجوی سراسری کامل (`Ctrl+K` / `Cmd+K`) روی همه موجودیت‌ها (با رعایت RBAC) + فیلتر پیشرفته چندمعیاره مشتریان.

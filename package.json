@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "alpinejs": "^3.14.9",
+    "chart.js": "^4.4.7",
     "tailwindcss": "^3.4.17",
     "vazirmatn": "^33.0.3"
   }

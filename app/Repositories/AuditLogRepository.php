@@ -72,4 +72,50 @@ final class AuditLogRepository
             $params
         );
     }
+
+    /**
+     * @param array<string, mixed> $filters
+     * @return array{items:array<int, array<string, mixed>>, total:int, page:int, per_page:int, last_page:int}
+     */
+    public function paginate(array $filters = [], int $page = 1, int $perPage = 40): array
+    {
+        $page = max(1, $page);
+        $perPage = max(1, min(100, $perPage));
+        $where = ['1 = 1'];
+        $params = [];
+
+        if (!empty($filters['action'])) {
+            $where[] = 'action LIKE ?';
+            $params[] = '%' . trim((string) $filters['action']) . '%';
+        }
+        if (!empty($filters['entity_type'])) {
+            $where[] = 'entity_type = ?';
+            $params[] = trim((string) $filters['entity_type']);
+        }
+        if (!empty($filters['actor_user_id']) && ctype_digit((string) $filters['actor_user_id'])) {
+            $where[] = 'actor_user_id = ?';
+            $params[] = (int) $filters['actor_user_id'];
+        }
+        if (!empty($filters['q'])) {
+            $like = '%' . trim((string) $filters['q']) . '%';
+            $where[] = '(actor_name_snapshot LIKE ? OR action LIKE ? OR new_values LIKE ? OR old_values LIKE ? OR ip_address LIKE ?)';
+            array_push($params, $like, $like, $like, $like, $like);
+        }
+
+        $whereSql = implode(' AND ', $where);
+        $total = (int) $this->db->fetchColumn("SELECT COUNT(*) FROM audit_logs WHERE {$whereSql}", $params);
+        $offset = ($page - 1) * $perPage;
+        $items = $this->db->fetchAll(
+            "SELECT * FROM audit_logs WHERE {$whereSql} ORDER BY id DESC LIMIT {$perPage} OFFSET {$offset}",
+            $params
+        );
+
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'last_page' => max(1, (int) ceil($total / $perPage)),
+        ];
+    }
 }

@@ -55,7 +55,8 @@ final class InvoiceService
         private readonly AuthorizationService $authz,
         private readonly CustomerPolicy $customerPolicy,
         private readonly InvoicePolicy $invoicePolicy,
-        private readonly AuditLogger $audit
+        private readonly AuditLogger $audit,
+        private readonly ?LoyaltyService $loyalty = null
     ) {
     }
 
@@ -338,6 +339,10 @@ final class InvoiceService
             'currency_code' => $currencyCode,
         ], $request);
 
+        if ($docType === 'invoice' && ($created['status'] ?? '') === 'finalized' && $this->loyalty !== null) {
+            $this->loyalty->recalculateForCustomer((int) $customer['id']);
+        }
+
         return $created;
     }
 
@@ -516,6 +521,10 @@ final class InvoiceService
             'grand_total' => (int) ($updated['grand_total'] ?? 0),
         ], $request);
 
+        if ($this->loyalty !== null && !empty($updated['customer_id'])) {
+            $this->loyalty->recalculateForCustomer((int) $updated['customer_id']);
+        }
+
         return $updated;
     }
 
@@ -581,6 +590,10 @@ final class InvoiceService
             'cancel_reason' => $cleanReason,
             'stock_restored' => $restored,
         ], $request);
+
+        if ($this->loyalty !== null && !empty($updated['customer_id'])) {
+            $this->loyalty->recalculateForCustomer((int) $updated['customer_id']);
+        }
 
         return $updated;
     }

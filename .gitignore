@@ -14,10 +14,16 @@ storage/cache/mpdf/*
 !storage/cache/ratelimit/
 storage/cache/ratelimit/*
 !storage/cache/ratelimit/.gitkeep
+!storage/cache/imports/
+storage/cache/imports/*
+!storage/cache/imports/.gitkeep
 storage/uploads/branding/*
 !storage/uploads/branding/.gitkeep
 storage/uploads/private/*
 !storage/uploads/private/.gitkeep
+!storage/uploads/private/checks/
+storage/uploads/private/checks/*
+!storage/uploads/private/checks/.gitkeep
 storage/backups/*
 !storage/backups/.gitkeep
 

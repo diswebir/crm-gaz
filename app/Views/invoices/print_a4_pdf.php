@@ -10,7 +10,7 @@ $isCancelled = $invoice['status'] === 'cancelled';
 $taxPct = (float) $invoice['tax_percent'];
 $remaining = max(0, (int) $invoice['grand_total'] - (int) $invoice['paid_amount']);
 $docTitle = $isCancelled ? 'فاکتور ابطال‌شده' : ($isProforma ? 'پیش‌فاکتور فروش' : 'فاکتور فروش');
-$companyName = (string) ($branding['company_name'] ?? 'گزستان');
+$companyName = (string) ($branding['brand_name'] ?? 'سیستم مدیریت فروش گز');
 ?>
 <style>
   body { font-family: vazirmatn, dejavusans, sans-serif; direction: rtl; font-size: 9.5pt; color: #111827; }
@@ -44,11 +44,11 @@ $companyName = (string) ($branding['company_name'] ?? 'گزستان');
         <img src="<?= e($logoPath) ?>" style="max-height:48px;max-width:130px;margin-bottom:4px;"><br>
       <?php endif; ?>
       <div class="brand-title"><?= e($companyName) ?></div>
-      <?php if (!empty($branding['company_phone'])): ?>
-        <div class="muted">تلفن: <?= e(fa($branding['company_phone'])) ?></div>
+      <?php if (!empty($branding['contact_phone'])): ?>
+        <div class="muted">تلفن: <?= e(fa($branding['contact_phone'])) ?></div>
       <?php endif; ?>
-      <?php if (!empty($branding['company_address'])): ?>
-        <div class="muted"><?= e($branding['company_address']) ?></div>
+      <?php if (!empty($branding['contact_address'])): ?>
+        <div class="muted"><?= e($branding['contact_address']) ?></div>
       <?php endif; ?>
     </td>
     <td style="width:40%;text-align:left;line-height:1.8;font-size:9pt;">
@@ -65,8 +65,8 @@ $companyName = (string) ($branding['company_name'] ?? 'گزستان');
     <td class="box-cell">
       <div class="box-hdr">مشخصات فروشنده</div>
       <div><strong>نام:</strong> <?= e($companyName) ?></div>
-      <div><strong>شناسه/اقتصادی:</strong> <?= e(fa($branding['company_tax_id'] ?? '—')) ?></div>
-      <div><strong>تلفن:</strong> <?= e(fa($branding['company_phone'] ?? '—')) ?></div>
+      <div><strong>شناسه/اقتصادی:</strong> <?= e(fa($branding['company_tax_id'] ?: '—')) ?></div>
+      <div><strong>تلفن:</strong> <?= e(fa($branding['contact_phone'] ?: '—')) ?></div>
     </td>
     <td style="width:2%;"></td>
     <td class="box-cell">

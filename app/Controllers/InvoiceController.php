@@ -13,6 +13,7 @@ use App\Core\View;
 use App\Policies\AuthorizationService;
 use App\Policies\InvoicePolicy;
 use App\Repositories\CustomerRepository;
+use App\Repositories\FinanceRepository;
 use App\Repositories\ProductRepository;
 use App\Repositories\ShippingMethodRepository;
 use App\Repositories\UserRepository;
@@ -35,6 +36,7 @@ final class InvoiceController
         private readonly ProductRepository $products,
         private readonly ShippingMethodRepository $shipping,
         private readonly UserRepository $users,
+        private readonly FinanceRepository $finance,
         private readonly Session $session,
         private readonly View $view
     ) {
@@ -123,6 +125,10 @@ final class InvoiceController
             'invoice' => $inv,
             'items' => $data['items'],
             'customer' => $data['customer'],
+            'installmentPlan' => $this->finance->findPlanForInvoice($id),
+            'installments' => $this->finance->listInstallmentsForInvoice($id),
+            'checks' => $this->finance->listChecksForInvoice($id),
+            'checkStatuses' => FinanceRepository::CHECK_STATUSES,
             'canEdit' => $this->policy->canEdit($actor, $inv),
             'canCancel' => $this->authz->can($actor, 'invoices.cancel_all'),
             'deliveryStatuses' => InvoiceService::DELIVERY_STATUSES,
@@ -248,7 +254,7 @@ final class InvoiceController
         $autoPrint = (string) $request->query('autoprint', '0') === '1';
 
         $branding = $this->settings->branding();
-        $logo = (string) ($branding['company_logo'] ?? '');
+        $logo = (string) ($branding['logo_light'] ?? '');
         $logoUrl = $logo !== '' ? $request->basePath() . '/media/branding/' . $logo : null;
 
         $template = $format === 'thermal' ? 'invoices/print_thermal' : 'invoices/print_a4';
@@ -259,7 +265,7 @@ final class InvoiceController
             'customer' => $data['customer'],
             'branding' => $branding,
             'logoUrl' => $logoUrl,
-            'invoiceFooter' => $this->settings->getString('invoice_footer_text', ''),
+            'invoiceFooter' => (string) ($branding['invoice_footer'] ?? ''),
             'format' => $format,
             'thermalWidth' => $thermalWidth,
             'autoPrint' => $autoPrint,

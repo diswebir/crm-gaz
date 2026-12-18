@@ -13,7 +13,7 @@ final class MySqlMigrationSyntaxTest extends TestCase
     {
         $files = glob(CRM_ROOT . '/database/migrations/*.sql');
         $this->assertNotNull($files);
-        $this->assertCount(4, $files);
+        $this->assertCount(7, $files);
         sort($files);
 
         foreach ($files as $file) {
@@ -40,5 +40,16 @@ final class MySqlMigrationSyntaxTest extends TestCase
                 }
             }
         }
+    }
+
+    public function testBundledExcelLibrariesAndChartJsExist(): void
+    {
+        $this->assertTrue(is_file(CRM_ROOT . '/assets/js/chart.min.js'));
+        require_once CRM_ROOT . '/vendor/autoload.php';
+        $bytes = (string) \Shuchkin\SimpleXLSXGen::fromArray([['کد', 'نام'], ['GZ-1', 'گز پسته']]);
+        $this->assertTrue(str_starts_with($bytes, 'PK'));
+        $parsed = \Shuchkin\SimpleXLSX::parseData($bytes);
+        $this->assertTrue($parsed !== false);
+        $this->assertSame('گز پسته', $parsed->rows()[1][1] ?? '');
     }
 }

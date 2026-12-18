@@ -6,16 +6,19 @@ namespace App\Repositories;
 
 use App\Core\Database;
 use App\Core\Digits;
+use App\Core\Jalali;
 
 /**
  * Customer repository enforcing mandatory SQL row-level scoping for sales_rep isolation.
  */
 final class CustomerRepository
 {
-    private const BASE_SELECT = 'SELECT c.*, u.full_name AS assignee_name, sm.name AS shipping_method_name
+    private const BASE_SELECT = 'SELECT c.*, u.full_name AS assignee_name, sm.name AS shipping_method_name,
+        lt.name_fa AS loyalty_tier_name, lt.color_hex AS loyalty_tier_color, lt.discount_percent AS loyalty_tier_discount
         FROM customers c
         LEFT JOIN users u ON u.id = c.assigned_to
-        LEFT JOIN shipping_methods sm ON sm.id = c.default_shipping_method_id';
+        LEFT JOIN shipping_methods sm ON sm.id = c.default_shipping_method_id
+        LEFT JOIN loyalty_tiers lt ON lt.id = c.loyalty_tier_id';
 
     public function __construct(private readonly Database $db)
     {
@@ -41,6 +44,54 @@ final class CustomerRepository
     {
         $page = max(1, $page);
         $perPage = max(1, min(100, $perPage));
+        [$whereSql, $params] = $this->buildFilterWhere($filters, $assignedToScope);
+
+        $total = (int) $this->db->fetchColumn("SELECT COUNT(*) FROM customers c WHERE {$whereSql}", $params);
+        $offset = ($page - 1) * $perPage;
+
+        $items = $this->db->fetchAll(
+            self::BASE_SELECT . " WHERE {$whereSql} ORDER BY c.id DESC LIMIT {$perPage} OFFSET {$offset}",
+            $params
+        );
+
+        return [
+            'items' => $items,
+            'total' => $total,
+            'page' => $page,
+            'per_page' => $perPage,
+            'last_page' => max(1, (int) ceil($total / $perPage)),
+        ];
+    }
+
+    /**
+     * Fetch filtered (or explicitly selected) customers for export with mandatory RBAC scoping.
+     *
+     * @param array<string, mixed> $filters
+     * @param int[] $selectedIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function listForExport(array $filters, ?int $assignedToScope, array $selectedIds = [], int $limit = 5000): array
+    {
+        [$whereSql, $params] = $this->buildFilterWhere($filters, $assignedToScope);
+        $ids = array_values(array_unique(array_filter(array_map('intval', $selectedIds), static fn(int $i): bool => $i > 0)));
+        if ($ids !== []) {
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $whereSql .= " AND c.id IN ({$ph})";
+            array_push($params, ...$ids);
+        }
+        $limit = max(1, min(10000, $limit));
+        return $this->db->fetchAll(
+            self::BASE_SELECT . " WHERE {$whereSql} ORDER BY c.id DESC LIMIT {$limit}",
+            $params
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $filters
+     * @return array{0:string, 1:array<int, mixed>}
+     */
+    private function buildFilterWhere(array $filters, ?int $assignedToScope): array
+    {
         $where = ['c.deleted_at IS NULL'];
         $params = [];
 
@@ -79,22 +130,54 @@ final class CustomerRepository
             $params[] = $type;
         }
 
-        $whereSql = implode(' AND ', $where);
-        $total = (int) $this->db->fetchColumn("SELECT COUNT(*) FROM customers c WHERE {$whereSql}", $params);
-        $offset = ($page - 1) * $perPage;
+        $city = trim((string) ($filters['city'] ?? ''));
+        if ($city !== '') {
+            $where[] = 'c.city LIKE ?';
+            $params[] = '%' . Digits::normalizePersianText($city) . '%';
+        }
 
-        $items = $this->db->fetchAll(
-            self::BASE_SELECT . " WHERE {$whereSql} ORDER BY c.id DESC LIMIT {$perPage} OFFSET {$offset}",
-            $params
-        );
+        if (!empty($filters['tag_id']) && ctype_digit((string) $filters['tag_id'])) {
+            $where[] = 'EXISTS (SELECT 1 FROM customer_tag_links ctl WHERE ctl.customer_id = c.id AND ctl.tag_id = ?)';
+            $params[] = (int) $filters['tag_id'];
+        }
 
-        return [
-            'items' => $items,
-            'total' => $total,
-            'page' => $page,
-            'per_page' => $perPage,
-            'last_page' => max(1, (int) ceil($total / $perPage)),
-        ];
+        if (!empty($filters['loyalty_tier_id'])) {
+            if ((string) $filters['loyalty_tier_id'] === 'none') {
+                $where[] = 'c.loyalty_tier_id IS NULL';
+            } elseif (ctype_digit((string) $filters['loyalty_tier_id'])) {
+                $where[] = 'c.loyalty_tier_id = ?';
+                $params[] = (int) $filters['loyalty_tier_id'];
+            }
+        }
+
+        $fromJalali = trim((string) ($filters['from'] ?? ''));
+        if ($fromJalali !== '') {
+            $fromGreg = Jalali::fromJalali(Digits::toLatin($fromJalali));
+            if ($fromGreg !== null) {
+                $bounds = Jalali::dayBoundsUtc($fromGreg . ' 12:00:00');
+                $where[] = 'c.created_at >= ?';
+                $params[] = $bounds['start'];
+            }
+        }
+
+        $toJalali = trim((string) ($filters['to'] ?? ''));
+        if ($toJalali !== '') {
+            $toGreg = Jalali::fromJalali(Digits::toLatin($toJalali));
+            if ($toGreg !== null) {
+                $bounds = Jalali::dayBoundsUtc($toGreg . ' 12:00:00');
+                $where[] = 'c.created_at < ?';
+                $params[] = $bounds['end'];
+            }
+        }
+
+        if (!empty($filters['inactive_days']) && ctype_digit((string) $filters['inactive_days'])) {
+            $days = max(1, min(3650, (int) $filters['inactive_days']));
+            $cutoff = gmdate('Y-m-d H:i:s', strtotime("-{$days} days"));
+            $where[] = "NOT EXISTS (SELECT 1 FROM invoices inv WHERE inv.customer_id = c.id AND inv.deleted_at IS NULL AND inv.doc_type = 'invoice' AND inv.status = 'finalized' AND inv.issued_at >= ?)";
+            $params[] = $cutoff;
+        }
+
+        return [implode(' AND ', $where), $params];
     }
 
     /** @return array<int, array<string, mixed>> */

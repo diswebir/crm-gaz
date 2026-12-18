@@ -6,7 +6,7 @@ $curr = (string) $invoice['currency_code'];
 $isProforma = $invoice['doc_type'] === 'proforma';
 $isCancelled = $invoice['status'] === 'cancelled';
 $taxPct = (float) $invoice['tax_percent'];
-$companyName = (string) ($branding['company_name'] ?? 'گزستان');
+$companyName = (string) ($branding['brand_name'] ?? 'سیستم مدیریت فروش گز');
 ?>
 <style>
   body { font-family: vazirmatn, dejavusans, sans-serif; direction: rtl; font-size: 7.5pt; color: #000; }
@@ -20,8 +20,8 @@ $companyName = (string) ($branding['company_name'] ?? 'گزستان');
 
 <div class="c">
   <div style="font-size:10pt;font-weight:bold;"><?= e($companyName) ?></div>
-  <?php if (!empty($branding['company_phone'])): ?>
-    <div><?= e(fa($branding['company_phone'])) ?></div>
+  <?php if (!empty($branding['contact_phone'])): ?>
+    <div><?= e(fa($branding['contact_phone'])) ?></div>
   <?php endif; ?>
   <div style="font-weight:bold;margin-top:2px;"><?= $isCancelled ? '*** ابطال‌شده ***' : ($isProforma ? '*** پیش‌فاکتور ***' : 'فاکتور فروش') ?></div>
 </div>

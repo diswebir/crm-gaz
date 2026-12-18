@@ -4,7 +4,7 @@ $isProforma = $invoice['doc_type'] === 'proforma';
 $isCancelled = $invoice['status'] === 'cancelled';
 $taxPct = (float) $invoice['tax_percent'];
 $tw = (int) ($thermalWidth ?? 80) === 58 ? 58 : 80;
-$companyName = (string) ($branding['company_name'] ?? 'گزستان');
+$companyName = (string) ($branding['brand_name'] ?? 'سیستم مدیریت فروش گز');
 ?>
 <div class="sheet-thermal w<?= $tw ?>">
   <div class="t-center">
@@ -12,8 +12,8 @@ $companyName = (string) ($branding['company_name'] ?? 'گزستان');
       <img src="<?= e($logoUrl) ?>" alt="" class="t-logo"><br>
     <?php endif; ?>
     <div class="t-title"><?= e($companyName) ?></div>
-    <?php if (!empty($branding['company_phone'])): ?>
-      <div class="ltr"><?= e(fa($branding['company_phone'])) ?></div>
+    <?php if (!empty($branding['contact_phone'])): ?>
+      <div class="ltr"><?= e(fa($branding['contact_phone'])) ?></div>
     <?php endif; ?>
     <div class="t-badge">
       <?= $isCancelled ? 'ابطال‌شده' : ($isProforma ? 'پیش‌فاکتور' : 'فاکتور فروش') ?>

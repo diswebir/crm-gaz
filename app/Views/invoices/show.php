@@ -138,6 +138,120 @@ $taxPct = (float) $invoice['tax_percent'];
           <div class="text-ink-muted leading-relaxed whitespace-pre-line"><?= e($invoice['notes']) ?></div>
         </div>
       <?php endif; ?>
+
+      <?php if ($isFinalized && !$isCancelled): ?>
+        <!-- Installments (FR-13) -->
+        <div class="card">
+          <div class="card-header flex items-center justify-between">
+            <h2 class="font-bold text-sm text-ink flex items-center gap-2"><?= icon('calendar', 'w-4 h-4') ?> برنامه اقساط</h2>
+            <a href="<?= e(url('/finance/receivables')) ?>" class="text-xs text-primary hover:underline">همه مطالبات</a>
+          </div>
+          <div class="card-body space-y-3 text-xs">
+            <?php if (!empty($installmentPlan)): ?>
+              <div class="flex flex-wrap gap-4 text-ink-muted num">
+                <span>پیش‌پرداخت: <strong class="text-ink"><?= e(money((int) $installmentPlan['down_payment'], $curr)) ?></strong></span>
+                <span>تعداد اقساط: <strong class="text-ink"><?= e(fa((int) $installmentPlan['installment_count'])) ?></strong></span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="data-table text-xs">
+                  <thead><tr><th>#</th><th>سررسید</th><th>مبلغ</th><th>وضعیت</th><th></th></tr></thead>
+                  <tbody>
+                    <?php foreach (($installments ?? []) as $ins): ?>
+                      <tr>
+                        <td class="num"><?= e(fa((int) $ins['sequence_no'])) ?></td>
+                        <td class="num"><?= e(jdate($ins['due_date'] . ' 12:00:00', 'Y/m/d')) ?></td>
+                        <td class="num font-semibold"><?= e(money((int) $ins['amount'], $curr, false)) ?></td>
+                        <td>
+                          <?php if ($ins['status'] === 'paid'): ?><span class="badge-success">پرداخت‌شده</span>
+                          <?php elseif ($ins['due_date'] < gmdate('Y-m-d')): ?><span class="badge-danger">معوق</span>
+                          <?php else: ?><span class="badge-warning">در انتظار</span><?php endif; ?>
+                        </td>
+                        <td class="text-left">
+                          <?php if ($canEdit && $ins['status'] === 'pending'): ?>
+                            <form method="post" action="<?= e(url('/installments/' . (int) $ins['id'] . '/pay')) ?>">
+                              <?= csrf_field() ?>
+                              <button type="submit" class="btn-secondary py-1 px-2 text-[11px]">ثبت پرداخت</button>
+                            </form>
+                          <?php endif; ?>
+                        </td>
+                      </tr>
+                    <?php endforeach; ?>
+                  </tbody>
+                </table>
+              </div>
+            <?php elseif ($canEdit): ?>
+              <form method="post" action="<?= e(url('/invoices/' . $iid . '/installments')) ?>" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end">
+                <?= csrf_field() ?>
+                <div><label class="label">پیش‌پرداخت</label><input type="number" name="down_payment" min="0" max="<?= max(0, (int) $invoice['grand_total'] - 1) ?>" dir="ltr" value="0" class="input text-xs num"></div>
+                <div><label class="label">تعداد قسط *</label><input type="number" name="installment_count" min="1" max="60" dir="ltr" value="3" required class="input text-xs num"></div>
+                <div><label class="label">سررسید اول *</label><input type="text" name="first_due_date" dir="ltr" required placeholder="1405/10/15" class="input text-xs num"></div>
+                <button type="submit" class="btn-secondary text-xs">ایجاد اقساط</button>
+              </form>
+            <?php else: ?>
+              <p class="text-ink-muted">برنامه اقساطی ثبت نشده است.</p>
+            <?php endif; ?>
+          </div>
+        </div>
+
+        <!-- Sayadi Checks (FR-14) -->
+        <div class="card">
+          <div class="card-header"><h2 class="font-bold text-sm text-ink flex items-center gap-2"><?= icon('credit-card', 'w-4 h-4') ?> چک‌های صیادی</h2></div>
+          <div class="card-body space-y-3 text-xs">
+            <?php if (!empty($checks)): ?>
+              <div class="space-y-2">
+                <?php foreach ($checks as $ch): ?>
+                  <div class="rounded-xl border border-line p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div class="space-y-0.5">
+                      <div class="font-semibold text-ink">
+                        صیادی: <span dir="ltr" class="font-mono"><?= e($ch['sayadi_id']) ?></span>
+                        · <span class="num"><?= e(money((int) $ch['amount'], $curr)) ?></span>
+                      </div>
+                      <div class="text-[11px] text-ink-muted">
+                        شماره چک: <span dir="ltr" class="font-mono"><?= e($ch['check_number']) ?></span> · بانک <?= e($ch['bank_name']) ?> · سررسید <span class="num"><?= e(jdate($ch['due_date'] . ' 12:00:00', 'Y/m/d')) ?></span>
+                        <?php if (!empty($ch['image_filename'])): ?>
+                          · <a href="<?= e(url('/checks/' . (int) $ch['id'] . '/image')) ?>" target="_blank" class="text-primary hover:underline">مشاهده تصویر</a>
+                        <?php endif; ?>
+                      </div>
+                    </div>
+                    <?php if ($canEdit): ?>
+                      <div class="flex items-center gap-1.5">
+                        <form method="post" action="<?= e(url('/checks/' . (int) $ch['id'] . '/status')) ?>" class="flex items-center gap-1">
+                          <?= csrf_field() ?>
+                          <select name="status" class="select py-1 px-2 text-[11px]">
+                            <?php foreach (($checkStatuses ?? []) as $sk => $sl): ?>
+                              <option value="<?= e($sk) ?>" <?= $ch['status'] === $sk ? 'selected' : '' ?>><?= e($sl) ?></option>
+                            <?php endforeach; ?>
+                          </select>
+                          <button type="submit" class="btn-secondary py-1 px-2 text-[11px]">تغییر</button>
+                        </form>
+                        <form method="post" action="<?= e(url('/checks/' . (int) $ch['id'] . '/delete')) ?>" onsubmit="return confirm('حذف این چک؟');">
+                          <?= csrf_field() ?>
+                          <button type="submit" class="btn-ghost p-1 text-rose-600"><?= icon('trash', 'w-3.5 h-3.5') ?></button>
+                        </form>
+                      </div>
+                    <?php else: ?>
+                      <span class="badge-neutral"><?= e($checkStatuses[$ch['status']] ?? $ch['status']) ?></span>
+                    <?php endif; ?>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+
+            <?php if ($canEdit): ?>
+              <form method="post" action="<?= e(url('/invoices/' . $iid . '/checks')) ?>" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-line">
+                <?= csrf_field() ?>
+                <input name="check_number" dir="ltr" required placeholder="شماره چک *" class="input text-xs font-mono">
+                <input name="sayadi_id" dir="ltr" required maxlength="16" placeholder="شناسه صیادی ۱۶ رقمی *" class="input text-xs font-mono">
+                <input name="bank_name" required placeholder="نام بانک *" class="input text-xs">
+                <input name="amount" type="number" min="1" dir="ltr" required placeholder="مبلغ *" class="input text-xs num">
+                <input name="due_date" dir="ltr" required placeholder="سررسید 1405/11/01 *" class="input text-xs num">
+                <input name="image" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" class="input text-[11px] py-1.5">
+                <div class="sm:col-span-3 flex justify-end"><button type="submit" class="btn-secondary text-xs">ثبت چک صیادی</button></div>
+              </form>
+            <?php endif; ?>
+          </div>
+        </div>
+      <?php endif; ?>
     </div>
 
     <!-- Side column: Customer snapshot + Fulfillment -->

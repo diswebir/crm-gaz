@@ -51,6 +51,10 @@ $tabs = [
           <input id="contact_email" name="contact_email" type="email" dir="ltr" value="<?= e(old('contact_email', $b['contact_email'])) ?>" class="input <?= has_error('contact_email') ? 'input-error' : '' ?>">
           <?= field_error('contact_email') ?>
         </div>
+        <div>
+          <label class="label" for="company_tax_id">شناسه ملی / کد اقتصادی (جهت چاپ فاکتور)</label>
+          <input id="company_tax_id" name="company_tax_id" type="text" dir="ltr" value="<?= e(old('company_tax_id', $b['company_tax_id'] ?? '')) ?>" class="input num">
+        </div>
       </div>
 
       <div>

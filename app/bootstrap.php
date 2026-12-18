@@ -2,11 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Controllers\AnalyticsController;
+use App\Controllers\AnnouncementController;
+use App\Controllers\AuditLogController;
 use App\Controllers\AuthController;
+use App\Controllers\BackupController;
 use App\Controllers\CustomerController;
 use App\Controllers\DashboardController;
+use App\Controllers\FinanceController;
+use App\Controllers\FollowupController;
 use App\Controllers\InstallController;
+use App\Controllers\IntegrationController;
 use App\Controllers\InvoiceController;
+use App\Controllers\LoyaltyController;
 use App\Controllers\MediaController;
 use App\Controllers\ProductController;
 use App\Controllers\ProfileController;
@@ -41,12 +49,22 @@ use App\Policies\CustomerPolicy;
 use App\Policies\InvoicePolicy;
 use App\Policies\StaffPolicy;
 use App\Repositories\AuditLogRepository;
+use App\Repositories\AnalyticsRepository;
+use App\Repositories\AnnouncementRepository;
+use App\Repositories\BotLogRepository;
 use App\Repositories\CustomerNoteRepository;
 use App\Repositories\CustomerRepository;
+use App\Repositories\CustomerTagRepository;
 use App\Repositories\DashboardRepository;
+use App\Repositories\FinanceRepository;
+use App\Repositories\FollowupRepository;
 use App\Repositories\InventoryMovementRepository;
 use App\Repositories\InvoiceRepository;
 use App\Repositories\InvoiceSequenceRepository;
+use App\Repositories\JobRepository;
+use App\Repositories\LoyaltyTierRepository;
+use App\Repositories\OrganizationRepository;
+use App\Repositories\ProductBatchRepository;
 use App\Repositories\ProductRepository;
 use App\Repositories\RoleRepository;
 use App\Repositories\SettingRepository;
@@ -54,12 +72,21 @@ use App\Repositories\ShippingMethodRepository;
 use App\Repositories\UserRepository;
 use App\Services\AuditLogger;
 use App\Services\AuthService;
+use App\Services\BackupService;
+use App\Services\BotNotificationService;
+use App\Services\CustomerExportService;
 use App\Services\CustomerProfileService;
 use App\Services\CustomerService;
+use App\Services\FinanceService;
+use App\Services\FollowupService;
 use App\Services\InstallService;
 use App\Services\InventoryService;
 use App\Services\InvoicePdfService;
 use App\Services\InvoiceService;
+use App\Services\LoyaltyService;
+use App\Services\QueueWorkerService;
+use App\Services\ProductBatchService;
+use App\Services\ProductImportService;
 use App\Services\ProductService;
 use App\Services\SearchService;
 use App\Services\SettingService;
@@ -157,6 +184,7 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
     ));
 
     $app->singleton(ProductRepository::class, static fn(App $a): ProductRepository => new ProductRepository($a->make(Database::class)));
+    $app->singleton(ProductBatchRepository::class, static fn(App $a): ProductBatchRepository => new ProductBatchRepository($a->make(Database::class)));
     $app->singleton(InventoryMovementRepository::class, static fn(App $a): InventoryMovementRepository => new InventoryMovementRepository($a->make(Database::class)));
     $app->singleton(InventoryService::class, static fn(App $a): InventoryService => new InventoryService(
         $a->make(Database::class),
@@ -169,12 +197,30 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
         $a->make(InventoryMovementRepository::class),
         $a->make(AuditLogger::class)
     ));
+    $app->singleton(ProductImportService::class, static fn(App $a): ProductImportService => new ProductImportService(
+        $root,
+        $codeRoot,
+        $a->make(Database::class),
+        $a->make(ProductRepository::class),
+        $a->make(ProductService::class),
+        $a->make(AuditLogger::class)
+    ));
+    $app->singleton(ProductBatchService::class, static fn(App $a): ProductBatchService => new ProductBatchService(
+        $a->make(Database::class),
+        $a->make(ProductRepository::class),
+        $a->make(ProductBatchRepository::class),
+        $a->make(InventoryService::class),
+        $a->make(AuditLogger::class)
+    ));
     $app->singleton(ProductController::class, static fn(App $a): ProductController => new ProductController(
         $a->make(AuthService::class),
         $a->make(ProductService::class),
         $a->make(ProductRepository::class),
         $a->make(InventoryService::class),
         $a->make(InventoryMovementRepository::class),
+        $a->make(ProductImportService::class),
+        $a->make(ProductBatchRepository::class),
+        $a->make(ProductBatchService::class),
         $a->make(Session::class),
         $a->make(View::class)
     ));
@@ -210,7 +256,8 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
         $a->make(ShippingMethodRepository::class),
         $a->make(AuthorizationService::class),
         $a->make(CustomerPolicy::class),
-        $a->make(AuditLogger::class)
+        $a->make(AuditLogger::class),
+        $a->make(BotNotificationService::class)
     ));
     $app->singleton(CustomerProfileService::class, static fn(App $a): CustomerProfileService => new CustomerProfileService(
         $a->make(Database::class),
@@ -220,6 +267,52 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
         $a->make(CustomerPolicy::class),
         $a->make(AuditLogger::class)
     ));
+    $app->singleton(CustomerTagRepository::class, static fn(App $a): CustomerTagRepository => new CustomerTagRepository($a->make(Database::class)));
+    $app->singleton(LoyaltyTierRepository::class, static fn(App $a): LoyaltyTierRepository => new LoyaltyTierRepository($a->make(Database::class)));
+    $app->singleton(LoyaltyService::class, static fn(App $a): LoyaltyService => new LoyaltyService(
+        $a->make(Database::class),
+        $a->make(LoyaltyTierRepository::class),
+        $a->make(AuditLogger::class)
+    ));
+    $app->singleton(LoyaltyController::class, static fn(App $a): LoyaltyController => new LoyaltyController(
+        $a->make(AuthService::class),
+        $a->make(AuthorizationService::class),
+        $a->make(LoyaltyService::class),
+        $a->make(LoyaltyTierRepository::class),
+        $a->make(Session::class),
+        $a->make(View::class)
+    ));
+    $app->singleton(FollowupRepository::class, static fn(App $a): FollowupRepository => new FollowupRepository($a->make(Database::class)));
+    $app->singleton(OrganizationRepository::class, static fn(App $a): OrganizationRepository => new OrganizationRepository($a->make(Database::class)));
+    $app->singleton(FollowupService::class, static fn(App $a): FollowupService => new FollowupService(
+        $a->make(FollowupRepository::class),
+        $a->make(CustomerRepository::class),
+        $a->make(AuthorizationService::class),
+        $a->make(CustomerPolicy::class),
+        $a->make(AuditLogger::class)
+    ));
+    $app->singleton(FollowupController::class, static fn(App $a): FollowupController => new FollowupController(
+        $a->make(AuthService::class),
+        $a->make(AuthorizationService::class),
+        $a->make(CustomerPolicy::class),
+        $a->make(CustomerRepository::class),
+        $a->make(CustomerTagRepository::class),
+        $a->make(OrganizationRepository::class),
+        $a->make(FollowupService::class),
+        $a->make(AuditLogger::class),
+        $a->make(Session::class),
+        $a->make(View::class)
+    ));
+    $app->singleton(CustomerExportService::class, static fn(App $a): CustomerExportService => new CustomerExportService(
+        $root,
+        $codeRoot,
+        $a->make(Database::class),
+        $a->make(CustomerRepository::class),
+        $a->make(CustomerTagRepository::class),
+        $a->make(SettingService::class),
+        $a->make(AuthorizationService::class),
+        $a->make(AuditLogger::class)
+    ));
     $app->singleton(CustomerController::class, static fn(App $a): CustomerController => new CustomerController(
         $a->make(AuthService::class),
         $a->make(AuthorizationService::class),
@@ -227,6 +320,12 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
         $a->make(CustomerService::class),
         $a->make(CustomerProfileService::class),
         $a->make(CustomerRepository::class),
+        $a->make(CustomerTagRepository::class),
+        $a->make(LoyaltyTierRepository::class),
+        $a->make(LoyaltyService::class),
+        $a->make(FollowupRepository::class),
+        $a->make(OrganizationRepository::class),
+        $a->make(CustomerExportService::class),
         $a->make(UserRepository::class),
         $a->make(ShippingMethodRepository::class),
         $a->make(RateLimiter::class),
@@ -236,6 +335,7 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
 
     $app->singleton(InvoiceSequenceRepository::class, static fn(App $a): InvoiceSequenceRepository => new InvoiceSequenceRepository($a->make(Database::class)));
     $app->singleton(InvoiceRepository::class, static fn(App $a): InvoiceRepository => new InvoiceRepository($a->make(Database::class)));
+    $app->singleton(FinanceRepository::class, static fn(App $a): FinanceRepository => new FinanceRepository($a->make(Database::class)));
     $app->singleton(InvoiceService::class, static fn(App $a): InvoiceService => new InvoiceService(
         $a->make(Database::class),
         $a->make(InvoiceRepository::class),
@@ -249,7 +349,25 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
         $a->make(AuthorizationService::class),
         $a->make(CustomerPolicy::class),
         $a->make(InvoicePolicy::class),
+        $a->make(AuditLogger::class),
+        $a->make(LoyaltyService::class)
+    ));
+    $app->singleton(FinanceService::class, static fn(App $a): FinanceService => new FinanceService(
+        $root,
+        $a->make(Database::class),
+        $a->make(FinanceRepository::class),
+        $a->make(InvoiceRepository::class),
+        $a->make(AuthorizationService::class),
+        $a->make(InvoicePolicy::class),
         $a->make(AuditLogger::class)
+    ));
+    $app->singleton(FinanceController::class, static fn(App $a): FinanceController => new FinanceController(
+        $a->make(AuthService::class),
+        $a->make(AuthorizationService::class),
+        $a->make(FinanceRepository::class),
+        $a->make(FinanceService::class),
+        $a->make(Session::class),
+        $a->make(View::class)
     ));
     $app->singleton(InvoicePdfService::class, static fn(App $a): InvoicePdfService => new InvoicePdfService(
         $root,
@@ -268,6 +386,7 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
         $a->make(ProductRepository::class),
         $a->make(ShippingMethodRepository::class),
         $a->make(UserRepository::class),
+        $a->make(FinanceRepository::class),
         $a->make(Session::class),
         $a->make(View::class)
     ));
@@ -281,6 +400,7 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
     ));
 
     $app->singleton(SearchService::class, static fn(App $a): SearchService => new SearchService(
+        $a->make(Database::class),
         $a->make(CustomerRepository::class),
         $a->make(InvoiceRepository::class),
         $a->make(ProductRepository::class),
@@ -289,6 +409,72 @@ function crm_bootstrap(?string $rootPath = null, ?array $configOverride = null, 
     $app->singleton(SearchController::class, static fn(App $a): SearchController => new SearchController(
         $a->make(AuthService::class),
         $a->make(SearchService::class),
+        $a->make(Session::class),
+        $a->make(View::class)
+    ));
+
+    // Phase 2 Batch 3: Analytics, Queue/Bots, Announcements, Audit Viewer, Backups
+    $app->singleton(AnalyticsRepository::class, static fn(App $a): AnalyticsRepository => new AnalyticsRepository($a->make(Database::class)));
+    $app->singleton(AnalyticsController::class, static fn(App $a): AnalyticsController => new AnalyticsController(
+        $codeRoot,
+        $a->make(AuthService::class),
+        $a->make(AuthorizationService::class),
+        $a->make(AnalyticsRepository::class),
+        $a->make(UserRepository::class),
+        $a->make(Session::class),
+        $a->make(View::class)
+    ));
+
+    $app->singleton(JobRepository::class, static fn(App $a): JobRepository => new JobRepository($a->make(Database::class)));
+    $app->singleton(BotLogRepository::class, static fn(App $a): BotLogRepository => new BotLogRepository($a->make(Database::class)));
+    $app->singleton(BotNotificationService::class, static fn(App $a): BotNotificationService => new BotNotificationService(
+        $a->make(SettingService::class),
+        $a->make(Crypto::class),
+        $a->make(JobRepository::class),
+        $a->make(BotLogRepository::class),
+        $a->make(AuditLogger::class)
+    ));
+    $app->singleton(QueueWorkerService::class, static fn(App $a): QueueWorkerService => new QueueWorkerService(
+        $a->make(JobRepository::class),
+        $a->make(BotNotificationService::class)
+    ));
+    $app->singleton(IntegrationController::class, static fn(App $a): IntegrationController => new IntegrationController(
+        $root,
+        $a->make(AuthService::class),
+        $a->make(BotNotificationService::class),
+        $a->make(BotLogRepository::class),
+        $a->make(JobRepository::class),
+        $a->make(QueueWorkerService::class),
+        $a->make(Session::class),
+        $a->make(View::class)
+    ));
+
+    $app->singleton(AnnouncementRepository::class, static fn(App $a): AnnouncementRepository => new AnnouncementRepository($a->make(Database::class)));
+    $app->singleton(AnnouncementController::class, static fn(App $a): AnnouncementController => new AnnouncementController(
+        $a->make(AuthService::class),
+        $a->make(AuthorizationService::class),
+        $a->make(AnnouncementRepository::class),
+        $a->make(RoleRepository::class),
+        $a->make(UserRepository::class),
+        $a->make(AuditLogger::class),
+        $a->make(Session::class),
+        $a->make(View::class)
+    ));
+
+    $app->singleton(AuditLogController::class, static fn(App $a): AuditLogController => new AuditLogController(
+        $a->make(AuditLogRepository::class),
+        $a->make(UserRepository::class),
+        $a->make(View::class)
+    ));
+
+    $app->singleton(BackupService::class, static fn(App $a): BackupService => new BackupService(
+        $root,
+        $a->make(Database::class),
+        $a->make(AuditLogger::class)
+    ));
+    $app->singleton(BackupController::class, static fn(App $a): BackupController => new BackupController(
+        $a->make(AuthService::class),
+        $a->make(BackupService::class),
         $a->make(Session::class),
         $a->make(View::class)
     ));

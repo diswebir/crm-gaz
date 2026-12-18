@@ -15,8 +15,18 @@ $navGroups = [
         'items' => [
             ['label' => 'داشبورد', 'href' => '/dashboard', 'icon' => 'home', 'show' => true],
             ['label' => 'مشتریان', 'href' => '/customers', 'icon' => 'users', 'show' => $can('customers.view_all') || $can('customers.view_own')],
+            ['label' => 'پیگیری‌ها و برچسب‌ها', 'href' => '/followups', 'icon' => 'clock', 'show' => $can('customers.view_all') || $can('customers.view_own')],
             ['label' => 'فاکتورها', 'href' => '/invoices', 'icon' => 'file-text', 'show' => $can('invoices.view_all') || $can('invoices.view_own')],
+            ['label' => 'اقساط و چک‌ها', 'href' => '/finance/receivables', 'icon' => 'credit-card', 'show' => $can('invoices.view_all') || $can('invoices.view_own')],
             ['label' => 'محصولات و انبار', 'href' => '/products', 'icon' => 'package', 'show' => $can('products.view')],
+        ],
+    ],
+    [
+        'title' => 'رشد و گزارش‌ها',
+        'items' => [
+            ['label' => 'گزارش‌ها و تحلیل', 'href' => '/reports', 'icon' => 'bar-chart', 'show' => $can('invoices.view_all') || $can('invoices.view_own')],
+            ['label' => 'باشگاه و لیدربورد', 'href' => '/loyalty', 'icon' => 'award', 'show' => true],
+            ['label' => 'اعلانات داخلی', 'href' => '/announcements', 'icon' => 'bell', 'show' => true],
         ],
     ],
     [
@@ -24,6 +34,10 @@ $navGroups = [
         'items' => [
             ['label' => 'کارمندان فروش', 'href' => '/staff', 'icon' => 'shield', 'show' => $can('staff.view')],
             ['label' => 'روش‌های ارسال', 'href' => '/shipping-methods', 'icon' => 'truck', 'show' => $can('shipping.manage')],
+            ['label' => 'ربات بله و تلگرام', 'href' => '/integrations/bots', 'icon' => 'send', 'show' => $can('bots.manage')],
+            ['label' => 'صف کارها (Queue)', 'href' => '/system/jobs', 'icon' => 'layers', 'show' => $can('settings.manage') || $can('bots.manage')],
+            ['label' => 'گزارش ممیزی (Audit)', 'href' => '/system/audit-logs', 'icon' => 'clipboard', 'show' => $can('audit.view')],
+            ['label' => 'پشتیبان‌گیری و بازیابی', 'href' => '/system/backups', 'icon' => 'database', 'show' => $can('backups.manage')],
             ['label' => 'تنظیمات سیستم', 'href' => '/settings', 'icon' => 'settings', 'show' => $can('settings.manage')],
         ],
     ],

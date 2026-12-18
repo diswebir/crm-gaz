@@ -92,6 +92,7 @@ final class SettingService
             'contact_phone' => $this->getString('contact_phone', ''),
             'contact_email' => $this->getString('contact_email', ''),
             'contact_address' => $this->getString('contact_address', ''),
+            'company_tax_id' => $this->getString('company_tax_id', ''),
             'invoice_header' => $this->getString('invoice_header', ''),
             'invoice_footer' => $this->getString('invoice_footer', ''),
             'logo_light' => $logoLight,

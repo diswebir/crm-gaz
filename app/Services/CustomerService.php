@@ -41,7 +41,8 @@ final class CustomerService
         private readonly ShippingMethodRepository $shipping,
         private readonly AuthorizationService $authz,
         private readonly CustomerPolicy $policy,
-        private readonly AuditLogger $audit
+        private readonly AuditLogger $audit,
+        private readonly ?BotNotificationService $bots = null
     ) {
     }
 
@@ -104,6 +105,17 @@ final class CustomerService
             'channel' => $created['channel'],
             'assigned_to' => (int) $created['assigned_to'],
         ], $request);
+
+        if ($this->bots !== null) {
+            try {
+                $chLabel = self::channelLabel((string) $created['channel']);
+                $name = (string) $created['full_name'] . (!empty($created['company_name']) ? ' (' . $created['company_name'] . ')' : '');
+                $msg = "👤 مشتری جدید ثبت شد:\nنام: {$name}\nکانال: {$chLabel}\nتلفن: {$created['phone']}\nثبت‌کننده: {$actor['full_name']}";
+                $this->bots->enqueueForEnabled('customer.created', $msg);
+            } catch (\Throwable) {
+                // Never block customer creation when async notification enqueue fails
+            }
+        }
 
         return $created;
     }

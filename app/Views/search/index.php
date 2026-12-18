@@ -1,6 +1,6 @@
 <?php
 $q = (string) ($results['query'] ?? '');
-$totalFound = count($results['customers']) + count($results['invoices']) + count($results['products']);
+$totalFound = count($results['customers']) + count($results['invoices']) + count($results['products']) + count($results['checks'] ?? []) + count($results['staff'] ?? []);
 ?>
 <div class="space-y-5 max-w-5xl">
   <div>
@@ -92,5 +92,45 @@ $totalFound = count($results['customers']) + count($results['invoices']) + count
         </div>
       </div>
     </div>
+
+    <?php if (!empty($results['checks']) || !empty($results['staff'])): ?>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <?php if (!empty($results['checks'])): ?>
+          <div class="card">
+            <div class="card-header flex items-center justify-between">
+              <h2 class="font-bold text-sm text-ink">چک‌ها (صیادی)</h2>
+              <span class="badge-neutral num"><?= e(fa(count($results['checks']))) ?></span>
+            </div>
+            <div class="card-body space-y-2 text-xs">
+              <?php foreach ($results['checks'] as $ch): ?>
+                <a href="<?= e(url('/invoices/' . (int) $ch['invoice_id'])) ?>" class="block rounded-xl border border-line p-2.5 hover:bg-surface-muted">
+                  <div class="flex justify-between font-semibold text-ink">
+                    <span dir="ltr" class="font-mono"><?= e($ch['sayadi_id']) ?></span>
+                    <span class="num"><?= e(money((int) $ch['amount'])) ?></span>
+                  </div>
+                  <div class="text-[11px] text-ink-muted mt-0.5"><?= e($ch['bank_name']) ?> — فاکتور <?= e($ch['invoice_number']) ?></div>
+                </a>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        <?php endif; ?>
+        <?php if (!empty($results['staff'])): ?>
+          <div class="card">
+            <div class="card-header flex items-center justify-between">
+              <h2 class="font-bold text-sm text-ink">کارمندان</h2>
+              <span class="badge-neutral num"><?= e(fa(count($results['staff']))) ?></span>
+            </div>
+            <div class="card-body space-y-2 text-xs">
+              <?php foreach ($results['staff'] as $st): ?>
+                <a href="<?= e(url('/staff')) ?>" class="block rounded-xl border border-line p-2.5 hover:bg-surface-muted">
+                  <div class="font-semibold text-ink"><?= e($st['full_name']) ?></div>
+                  <div class="text-[11px] text-ink-muted mt-0.5"><?= e($st['role_name_fa']) ?> — <span dir="ltr" class="font-mono"><?= e($st['username']) ?></span></div>
+                </a>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        <?php endif; ?>
+      </div>
+    <?php endif; ?>
   <?php endif; ?>
 </div>

@@ -7,7 +7,7 @@ $isCancelled = $invoice['status'] === 'cancelled';
 $taxPct = (float) $invoice['tax_percent'];
 $remaining = max(0, (int) $invoice['grand_total'] - (int) $invoice['paid_amount']);
 $docTitle = $isCancelled ? 'فاکتور ابطال‌شده' : ($isProforma ? 'پیش‌فاکتور فروش' : 'فاکتور فروش');
-$companyName = (string) ($branding['company_name'] ?? 'گزستان');
+$companyName = (string) ($branding['brand_name'] ?? 'سیستم مدیریت فروش گز');
 ?>
 <div class="sheet-a4">
   <?php if ($isCancelled): ?>
@@ -23,11 +23,11 @@ $companyName = (string) ($branding['company_name'] ?? 'گزستان');
       <?php endif; ?>
       <div>
         <h1><?= e($companyName) ?></h1>
-        <?php if (!empty($branding['company_phone'])): ?>
-          <p>تلفن: <span class="ltr"><?= e(fa($branding['company_phone'])) ?></span></p>
+        <?php if (!empty($branding['contact_phone'])): ?>
+          <p>تلفن: <span class="ltr"><?= e(fa($branding['contact_phone'])) ?></span></p>
         <?php endif; ?>
-        <?php if (!empty($branding['company_address'])): ?>
-          <p><?= e($branding['company_address']) ?></p>
+        <?php if (!empty($branding['contact_address'])): ?>
+          <p><?= e($branding['contact_address']) ?></p>
         <?php endif; ?>
       </div>
     </div>
@@ -43,8 +43,8 @@ $companyName = (string) ($branding['company_name'] ?? 'گزستان');
     <div class="a4-box">
       <h3>مشخصات فروشنده</h3>
       <div><strong>نام:</strong> <?= e($companyName) ?></div>
-      <div><strong>شناسه/اقتصادی:</strong> <span class="ltr"><?= e(fa($branding['company_tax_id'] ?? '—')) ?></span></div>
-      <div><strong>تلفن:</strong> <span class="ltr"><?= e(fa($branding['company_phone'] ?? '—')) ?></span></div>
+      <div><strong>شناسه/اقتصادی:</strong> <span class="ltr"><?= e(fa($branding['company_tax_id'] ?: '—')) ?></span></div>
+      <div><strong>تلفن:</strong> <span class="ltr"><?= e(fa($branding['contact_phone'] ?: '—')) ?></span></div>
     </div>
     <div class="a4-box">
       <h3>مشخصات خریدار</h3>

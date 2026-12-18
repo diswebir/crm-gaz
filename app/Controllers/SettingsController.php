@@ -90,6 +90,7 @@ final class SettingsController
             'contact_phone' => trim((string) $request->input('contact_phone', '')),
             'contact_email' => trim((string) $request->input('contact_email', '')),
             'contact_address' => trim((string) $request->input('contact_address', '')),
+            'company_tax_id' => trim((string) $request->input('company_tax_id', '')),
         ];
 
         Validator::assert($input, [
@@ -98,12 +99,14 @@ final class SettingsController
             'contact_phone' => 'max:50',
             'contact_email' => 'email|max:150',
             'contact_address' => 'max:255',
+            'company_tax_id' => 'max:40',
         ], [
             'brand_name' => 'نام برند',
             'brand_tagline' => 'شعار برند',
             'contact_phone' => 'تلفن تماس',
             'contact_email' => 'ایمیل تماس',
             'contact_address' => 'نشانی',
+            'company_tax_id' => 'شناسه ملی / کد اقتصادی',
         ]);
 
         $brandingDir = $this->config->storagePath('uploads/branding');

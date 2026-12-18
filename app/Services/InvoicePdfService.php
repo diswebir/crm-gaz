@@ -87,7 +87,7 @@ final class InvoicePdfService
         }
 
         $branding = $this->settings->branding();
-        $logoPath = $this->resolveSafeLocalLogo((string) ($branding['company_logo'] ?? ''));
+        $logoPath = $this->resolveSafeLocalLogo((string) ($branding['logo_light'] ?? ''));
 
         $template = $isThermal ? 'invoices/print_thermal_pdf' : 'invoices/print_a4_pdf';
         $html = $this->view->render($template, [
@@ -96,7 +96,7 @@ final class InvoicePdfService
             'customer' => $customer,
             'branding' => $branding,
             'logoPath' => $logoPath,
-            'invoiceFooter' => $this->settings->getString('invoice_footer_text', ''),
+            'invoiceFooter' => (string) ($branding['invoice_footer'] ?? ''),
         ], null);
 
         $mpdf->WriteHTML($html);

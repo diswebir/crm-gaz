@@ -19,7 +19,16 @@ $psr4Map = [
     'setasign\\Fpdi\\' => $vendorDir . '/setasign/fpdi/src/',
 ];
 
-spl_autoload_register(static function (string $class) use ($psr4Map): void {
+$classMap = [
+    'Shuchkin\\SimpleXLSX' => $vendorDir . '/shuchkin/simplexlsx/SimpleXLSX.php',
+    'Shuchkin\\SimpleXLSXGen' => $vendorDir . '/shuchkin/simplexlsxgen/SimpleXLSXGen.php',
+];
+
+spl_autoload_register(static function (string $class) use ($psr4Map, $classMap): void {
+    if (isset($classMap[$class]) && is_file($classMap[$class])) {
+        require $classMap[$class];
+        return;
+    }
     foreach ($psr4Map as $prefix => $baseDir) {
         $len = strlen($prefix);
         if (strncmp($prefix, $class, $len) !== 0) {

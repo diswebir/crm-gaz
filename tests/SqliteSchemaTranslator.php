@@ -21,6 +21,13 @@ final class SqliteSchemaTranslator
                 $table = $m[2];
                 $body = $m[3];
                 $out[] = self::translateCreateTable($table, $ifNot, $body);
+            } elseif (preg_match('/^ALTER\s+TABLE\s+`?([a-zA-Z0-9_]+)`?\s+ADD\s+COLUMN\s+(.+)$/is', $stmt, $am) === 1) {
+                $colDef = preg_replace('/\s+AFTER\s+`?[a-zA-Z0-9_]+`?\s*$/i', '', trim($am[2])) ?? trim($am[2]);
+                $colDef = self::translateColumnDef($colDef);
+                $out[] = "ALTER TABLE `{$am[1]}` ADD COLUMN {$colDef};";
+            } elseif (preg_match('/^ALTER\s+TABLE\s+`?([a-zA-Z0-9_]+)`?\s+ADD\s+(?:UNIQUE\s+)?(?:KEY|INDEX)\s+`?([a-zA-Z0-9_]+)`?\s*\(([^)]+)\)$/is', $stmt, $im) === 1) {
+                $unique = stripos($stmt, 'UNIQUE') !== false ? 'UNIQUE ' : '';
+                $out[] = "CREATE {$unique}INDEX IF NOT EXISTS `{$im[2]}` ON `{$im[1]}` ({$im[3]});";
             } else {
                 $out[] = $stmt . ';';
             }
@@ -80,18 +87,7 @@ final class SqliteSchemaTranslator
             }
 
             // Regular column definition
-            $col = $trimmed;
-            $col = preg_replace('/\b(?:BIGINT|INT|INTEGER|MEDIUMINT|SMALLINT|TINYINT)(?:\s*\(\d+\))?(?:\s+UNSIGNED)?/i', 'INTEGER', $col) ?? $col;
-            $col = preg_replace('/\bENUM\s*\([^)]+\)/i', 'TEXT', $col) ?? $col;
-            $col = preg_replace('/\bDECIMAL\s*\([^)]+\)/i', 'NUMERIC', $col) ?? $col;
-            $col = preg_replace('/\b(?:VARCHAR|CHAR)\s*\(\d+\)/i', 'TEXT', $col) ?? $col;
-            $col = preg_replace('/\b(?:LONGTEXT|MEDIUMTEXT|TINYTEXT|DATETIME|TIMESTAMP|DATE)\b/i', 'TEXT', $col) ?? $col;
-            $col = preg_replace('/\bCHARACTER\s+SET\s+[a-zA-Z0-9_]+/i', '', $col) ?? $col;
-            $col = preg_replace('/\bCOLLATE\s+[a-zA-Z0-9_]+/i', '', $col) ?? $col;
-            $col = preg_replace('/\bON\s+UPDATE\s+CURRENT_TIMESTAMP(?:\(\))?/i', '', $col) ?? $col;
-            $col = preg_replace("/\bCOMMENT\s+'(?:[^'\\\\]|\\\\.)*'/i", '', $col) ?? $col;
-            $col = preg_replace('/\s+/', ' ', trim($col)) ?? $col;
-            $columns[] = $col;
+            $columns[] = self::translateColumnDef($trimmed);
         }
 
         $all = array_merge($columns, $constraints);
@@ -103,6 +99,21 @@ final class SqliteSchemaTranslator
         }
 
         return $sql;
+    }
+
+    private static function translateColumnDef(string $trimmed): string
+    {
+        $col = $trimmed;
+        $col = preg_replace('/\b(?:BIGINT|INT|INTEGER|MEDIUMINT|SMALLINT|TINYINT)(?:\s*\(\d+\))?(?:\s+UNSIGNED)?/i', 'INTEGER', $col) ?? $col;
+        $col = preg_replace('/\bENUM\s*\([^)]+\)/i', 'TEXT', $col) ?? $col;
+        $col = preg_replace('/\bDECIMAL\s*\([^)]+\)/i', 'NUMERIC', $col) ?? $col;
+        $col = preg_replace('/\b(?:VARCHAR|CHAR)\s*\(\d+\)/i', 'TEXT', $col) ?? $col;
+        $col = preg_replace('/\b(?:LONGTEXT|MEDIUMTEXT|TINYTEXT|DATETIME|TIMESTAMP|DATE)\b/i', 'TEXT', $col) ?? $col;
+        $col = preg_replace('/\bCHARACTER\s+SET\s+[a-zA-Z0-9_]+/i', '', $col) ?? $col;
+        $col = preg_replace('/\bCOLLATE\s+[a-zA-Z0-9_]+/i', '', $col) ?? $col;
+        $col = preg_replace('/\bON\s+UPDATE\s+CURRENT_TIMESTAMP(?:\(\))?/i', '', $col) ?? $col;
+        $col = preg_replace("/\bCOMMENT\s+'(?:[^'\\\\]|\\\\.)*'/i", '', $col) ?? $col;
+        return preg_replace('/\s+/', ' ', trim($col)) ?? $col;
     }
 
     /** @return string[] */

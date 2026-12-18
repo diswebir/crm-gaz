@@ -163,6 +163,73 @@ $isLow = !$isOut && $stock <= $threshold;
           <?php endif; ?>
         </div>
       </div>
+
+      <!-- Batches & Expiry (ENH-01) -->
+      <div class="card">
+        <div class="card-header flex items-center justify-between">
+          <h2 class="font-bold text-sm text-ink">بچ‌ها و تاریخ انقضا</h2>
+          <a href="<?= e(url('/products/expiring')) ?>" class="text-xs text-primary hover:underline">گزارش انقضا</a>
+        </div>
+        <div class="card-body space-y-3 text-xs">
+          <?php if (empty($batches)): ?>
+            <p class="text-ink-muted text-center py-2">هنوز هیچ سری تولیدی ثبت نشده است.</p>
+          <?php else: ?>
+            <?php $todayIso = gmdate('Y-m-d'); ?>
+            <div class="space-y-2">
+              <?php foreach ($batches as $b): ?>
+                <?php
+                $exp = (string) $b['expiry_date'];
+                $diff = (int) floor((strtotime($exp) - strtotime($todayIso)) / 86400);
+                $badgeCls = $diff < 0 ? 'badge-danger' : ($diff <= 30 ? 'badge-warning' : 'badge-success');
+                ?>
+                <div class="rounded-xl border border-line p-2.5 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span dir="ltr" class="font-mono font-bold text-ink"><?= e($b['batch_code']) ?></span>
+                    <span class="<?= $badgeCls ?> num"><?= $diff < 0 ? 'منقضی' : e(fa($diff)) . ' روز' ?></span>
+                  </div>
+                  <div class="flex justify-between text-[11px] text-ink-muted num">
+                    <span>انقضا: <?= e(jdate($exp . ' 12:00:00', 'Y/m/d')) ?></span>
+                    <span>مانده: <strong class="text-ink"><?= e(fa((int) $b['remaining_qty'])) ?></strong> / <?= e(fa((int) $b['initial_qty'])) ?></span>
+                  </div>
+                  <?php if ($canManage): ?>
+                    <div class="flex items-center gap-1.5 pt-1">
+                      <form method="post" action="<?= e(url('/products/' . $pid . '/batches/' . (int) $b['id'] . '/adjust')) ?>" class="flex items-center gap-1 flex-1">
+                        <?= csrf_field() ?>
+                        <input type="number" name="remaining_qty" min="0" dir="ltr" value="<?= (int) $b['remaining_qty'] ?>" class="input py-1 px-2 text-xs w-20 num">
+                        <button type="submit" class="btn-secondary py-1 px-2 text-[11px]">ذخیره</button>
+                      </form>
+                      <form method="post" action="<?= e(url('/products/' . $pid . '/batches/' . (int) $b['id'] . '/delete')) ?>" onsubmit="return confirm('حذف این بچ؟');">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn-ghost p-1 text-rose-600" title="حذف"><?= icon('trash', 'w-3.5 h-3.5') ?></button>
+                      </form>
+                    </div>
+                  <?php endif; ?>
+                </div>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+
+          <?php if ($canManage): ?>
+            <form method="post" action="<?= e(url('/products/' . $pid . '/batches')) ?>" class="space-y-2.5 pt-3 border-t border-line">
+              <?= csrf_field() ?>
+              <div class="font-semibold text-ink">ثبت بچ جدید</div>
+              <input type="text" name="batch_code" required placeholder="کد بچ (مثلاً B-1405-09)" class="input py-1.5 text-xs">
+              <div class="grid grid-cols-2 gap-2">
+                <input type="text" name="produced_date" dir="ltr" placeholder="تولید 1405/09/25" class="input py-1.5 text-xs num">
+                <input type="text" name="expiry_date" dir="ltr" required placeholder="انقضا 1406/03/25 *" class="input py-1.5 text-xs num">
+              </div>
+              <div class="grid grid-cols-2 gap-2 items-center">
+                <input type="number" name="quantity" min="1" required dir="ltr" placeholder="تعداد *" class="input py-1.5 text-xs num">
+                <label class="flex items-center gap-1.5 text-[11px] text-ink-muted cursor-pointer">
+                  <input type="checkbox" name="sync_stock" value="1" checked>
+                  <span>افزودن به موجودی</span>
+                </label>
+              </div>
+              <button type="submit" class="btn-secondary w-full py-1.5 text-xs">افزودن بچ</button>
+            </form>
+          <?php endif; ?>
+        </div>
+      </div>
     </div>
   </div>
 </div>

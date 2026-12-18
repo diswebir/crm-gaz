@@ -155,6 +155,34 @@ final class DefaultSeeder
                     );
                 }
             }
+
+            // 5. Default loyalty tiers (Phase 2 — FR-06)
+            $tiers = [
+                ['bronze', 'برنزی', '#b45309', 0, 1, '0.00', 10],
+                ['silver', 'نقره‌ای', '#64748b', 5000000, 3, '2.00', 20],
+                ['gold', 'طلایی', '#d97706', 20000000, 6, '5.00', 30],
+                ['diamond', 'الماس', '#0284c7', 60000000, 12, '8.00', 40],
+            ];
+            foreach ($tiers as [$slug, $nameFa, $color, $minSpend, $minOrders, $disc, $prio]) {
+                $this->db->execute(
+                    "{$ignore} INTO loyalty_tiers (slug, name_fa, color_hex, min_spend, min_orders, discount_percent, priority, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                    [$slug, $nameFa, $color, $minSpend, $minOrders, $disc, $prio, $now, $now]
+                );
+            }
+
+            // 6. Default seasonal & CRM tags (Phase 2 — ENH-04)
+            $tags = [
+                ['nowruz', 'نوروز', '#059669'],
+                ['yalda', 'یلدا', '#e11d48'],
+                ['corporate-gift', 'هدایای سازمانی', '#4f46e5'],
+                ['vip', 'مشتری ویژه (VIP)', '#d97706'],
+            ];
+            foreach ($tags as [$slug, $nameFa, $color]) {
+                $this->db->execute(
+                    "{$ignore} INTO customer_tags (slug, name_fa, color_hex, created_at) VALUES (?, ?, ?, ?)",
+                    [$slug, $nameFa, $color, $now]
+                );
+            }
         });
     }
 }

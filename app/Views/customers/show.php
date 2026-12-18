@@ -233,8 +233,156 @@ $payBadge = static fn(string $ps): array => match ($ps) {
               <div class="text-ink leading-relaxed"><?= nl2br(e($customer['notes_summary'])) ?></div>
             </div>
           <?php endif; ?>
+          <?php if (!empty($customer['loyalty_tier_name']) || !empty($loyaltyProgress['next'])): ?>
+            <div class="pt-2 border-t border-line space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-ink-muted">سطح وفاداری:</span>
+                <?php if (!empty($customer['loyalty_tier_name'])): ?>
+                  <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style="background-color: <?= e($customer['loyalty_tier_color'] ?: '#64748b') ?>">
+                    <?= e($customer['loyalty_tier_name']) ?>
+                  </span>
+                <?php else: ?>
+                  <span class="text-ink-muted">عضو جدید</span>
+                <?php endif; ?>
+              </div>
+              <?php if (!empty($loyaltyProgress)): ?>
+                <div class="h-1.5 rounded-full bg-surface-muted overflow-hidden">
+                  <div class="h-full bg-primary rounded-full" style="width: <?= (int) $loyaltyProgress['percent'] ?>%"></div>
+                </div>
+                <?php if (!empty($loyaltyProgress['next'])): ?>
+                  <?php $rem = max(0, (int) $loyaltyProgress['next']['min_spend'] - (int) $loyaltyProgress['spend']); ?>
+                  <div class="text-[10px] text-ink-muted num">
+                    تا سطح «<?= e($loyaltyProgress['next']['name_fa']) ?>»: <?= e(money($rem, (string) ($currencyCode ?? 'IRT'))) ?> (<?= e(fa((int) $loyaltyProgress['percent'])) ?>٪)
+                  </div>
+                <?php else: ?>
+                  <div class="text-[10px] text-emerald-600">بالاترین سطح وفاداری کسب شده است.</div>
+                <?php endif; ?>
+              <?php endif; ?>
+            </div>
+          <?php endif; ?>
         </div>
       </div>
+
+      <!-- Tags (ENH-04) -->
+      <div class="card">
+        <div class="card-header"><h2 class="font-bold text-sm text-ink flex items-center gap-2"><?= icon('tag', 'w-4 h-4') ?> برچسب‌ها</h2></div>
+        <div class="card-body space-y-3 text-xs">
+          <?php $attachedIds = array_map(static fn(array $t): int => (int) $t['id'], $customerTags ?? []); ?>
+          <?php if ($canEdit && !empty($allTags)): ?>
+            <form method="post" action="<?= e(url('/customers/' . $cid . '/tags')) ?>" class="space-y-2.5">
+              <?= csrf_field() ?>
+              <div class="flex flex-wrap gap-2">
+                <?php foreach ($allTags as $tg): ?>
+                  <label class="inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 cursor-pointer hover:bg-surface-muted">
+                    <input type="checkbox" name="tag_ids[]" value="<?= (int) $tg['id'] ?>" <?= in_array((int) $tg['id'], $attachedIds, true) ? 'checked' : '' ?>>
+                    <span class="w-2 h-2 rounded-full" style="background: <?= e($tg['color_hex']) ?>"></span>
+                    <span><?= e($tg['name_fa']) ?></span>
+                  </label>
+                <?php endforeach; ?>
+              </div>
+              <button type="submit" class="btn-secondary w-full py-1.5 text-xs">ذخیره برچسب‌ها</button>
+            </form>
+          <?php else: ?>
+            <div class="flex flex-wrap gap-1.5">
+              <?php foreach (($customerTags ?? []) as $tg): ?>
+                <span class="badge-neutral"><?= e($tg['name_fa']) ?></span>
+              <?php endforeach; ?>
+              <?php if (empty($customerTags)): ?><span class="text-ink-muted">بدون برچسب</span><?php endif; ?>
+            </div>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <!-- Follow-ups (ENH-08) -->
+      <div class="card">
+        <div class="card-header flex items-center justify-between">
+          <h2 class="font-bold text-sm text-ink flex items-center gap-2"><?= icon('clock', 'w-4 h-4') ?> پیگیری‌ها</h2>
+          <a href="<?= e(url('/followups')) ?>" class="text-xs text-primary hover:underline">همه</a>
+        </div>
+        <div class="card-body space-y-3 text-xs">
+          <?php if (!empty($followups)): ?>
+            <div class="space-y-2">
+              <?php foreach ($followups as $fu): ?>
+                <div class="rounded-xl border border-line p-2.5 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-ink"><?= e($fu['title']) ?></span>
+                    <span class="<?= $fu['status'] === 'done' ? 'badge-success' : 'badge-warning' ?> text-[10px]">
+                      <?= $fu['status'] === 'done' ? 'انجام شد' : 'در انتظار' ?>
+                    </span>
+                  </div>
+                  <div class="text-[11px] text-ink-muted num"><?= e(jdate($fu['due_at'], 'Y/m/d H:i')) ?></div>
+                  <?php if ($fu['status'] === 'pending'): ?>
+                    <form method="post" action="<?= e(url('/followups/' . (int) $fu['id'] . '/complete')) ?>" class="pt-1">
+                      <?= csrf_field() ?>
+                      <input type="hidden" name="return_to" value="/customers/<?= $cid ?>">
+                      <button type="submit" class="btn-secondary py-0.5 px-2 text-[10px]">علامت انجام شد</button>
+                    </form>
+                  <?php endif; ?>
+                </div>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
+          <form method="post" action="<?= e(url('/customers/' . $cid . '/followups')) ?>" class="space-y-2 pt-2 border-t border-line">
+            <?= csrf_field() ?>
+            <input name="title" required placeholder="موضوع پیگیری (مثلاً تماس سفارش نوروز)" class="input py-1.5 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <select name="followup_type" class="select py-1.5 text-xs">
+                <option value="call">تماس</option><option value="meeting">جلسه</option><option value="message">پیام</option><option value="other">سایر</option>
+              </select>
+              <input name="due_date" dir="ltr" required placeholder="1405/10/05" class="input py-1.5 text-xs num">
+            </div>
+            <button type="submit" class="btn-secondary w-full py-1.5 text-xs">ثبت یادآور</button>
+          </form>
+        </div>
+      </div>
+
+      <?php if ($isOrg): ?>
+        <!-- B2B Organization Profile & Contacts (FR-15) -->
+        <div class="card">
+          <div class="card-header"><h2 class="font-bold text-sm text-ink flex items-center gap-2"><?= icon('building', 'w-4 h-4') ?> پرونده حقوقی B2B</h2></div>
+          <div class="card-body space-y-3 text-xs">
+            <?php $op = $orgProfile ?? []; ?>
+            <form method="post" action="<?= e(url('/customers/' . $cid . '/org-profile')) ?>" class="space-y-2">
+              <?= csrf_field() ?>
+              <div class="grid grid-cols-2 gap-2">
+                <input name="economic_code" dir="ltr" value="<?= e($op['economic_code'] ?? '') ?>" placeholder="کد اقتصادی" class="input py-1.5 text-xs num">
+                <input name="registration_number" dir="ltr" value="<?= e($op['registration_number'] ?? '') ?>" placeholder="شماره ثبت" class="input py-1.5 text-xs num">
+                <input name="credit_limit" type="number" min="0" dir="ltr" value="<?= (int) ($op['credit_limit'] ?? 0) ?>" placeholder="سقف اعتبار" class="input py-1.5 text-xs num">
+                <input name="custom_discount_percent" type="number" min="0" max="100" step="0.5" dir="ltr" value="<?= e((string) ($op['custom_discount_percent'] ?? '0')) ?>" placeholder="تخفیف توافقی ٪" class="input py-1.5 text-xs num">
+              </div>
+              <?php if ($canEdit): ?>
+                <button type="submit" class="btn-secondary w-full py-1.5 text-xs">ذخیره مشخصات حقوقی</button>
+              <?php endif; ?>
+            </form>
+            <div class="pt-2 border-t border-line space-y-2">
+              <div class="font-semibold text-ink">رابطین سازمانی</div>
+              <?php foreach (($orgContacts ?? []) as $oc): ?>
+                <div class="flex items-center justify-between gap-2 rounded-lg bg-surface-muted/60 px-2.5 py-1.5">
+                  <div>
+                    <div class="font-semibold text-ink"><?= e($oc['full_name']) ?> <?php if (!empty($oc['is_primary'])): ?><span class="badge-primary text-[9px]">اصلی</span><?php endif; ?></div>
+                    <div class="text-[11px] text-ink-muted"><?= e($oc['job_title'] ?: '') ?> · <span dir="ltr" class="num"><?= e(fa($oc['phone'])) ?></span></div>
+                  </div>
+                  <?php if ($canEdit): ?>
+                    <form method="post" action="<?= e(url('/customers/' . $cid . '/contacts/' . (int) $oc['id'] . '/delete')) ?>">
+                      <?= csrf_field() ?>
+                      <button type="submit" class="btn-ghost p-1 text-rose-600"><?= icon('trash', 'w-3.5 h-3.5') ?></button>
+                    </form>
+                  <?php endif; ?>
+                </div>
+              <?php endforeach; ?>
+              <?php if ($canEdit): ?>
+                <form method="post" action="<?= e(url('/customers/' . $cid . '/contacts')) ?>" class="grid grid-cols-2 gap-1.5">
+                  <?= csrf_field() ?>
+                  <input name="full_name" required placeholder="نام رابط *" class="input py-1 text-xs">
+                  <input name="phone" dir="ltr" required placeholder="تماس *" class="input py-1 text-xs num">
+                  <input name="job_title" placeholder="سمت (مثلاً مسئول خرید)" class="input py-1 text-xs col-span-2">
+                  <button type="submit" class="btn-secondary py-1 text-xs col-span-2">افزودن رابط</button>
+                </form>
+              <?php endif; ?>
+            </div>
+          </div>
+        </div>
+      <?php endif; ?>
     </div>
   </div>
 
