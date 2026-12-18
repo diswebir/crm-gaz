@@ -23,7 +23,7 @@ final class Rbac
         $userId = (int)$user['id'];
         if (!array_key_exists($userId, self::$cache)) {
             $keys = Database::all(
-                'SELECT p.key FROM role_permissions rp
+                'SELECT `p`.`key` FROM role_permissions rp
                  JOIN permissions p ON p.id = rp.permission_id
                  WHERE rp.role_id = ?',
                 [(int)$user['role_id']]
@@ -37,7 +37,7 @@ final class Rbac
     public static function permissionsFor(int $roleId): array
     {
         return array_column(
-            Database::all('SELECT p.key FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id WHERE rp.role_id = ?', [$roleId]),
+            Database::all('SELECT `p`.`key` FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id WHERE rp.role_id = ?', [$roleId]),
             'key'
         );
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/app/Core/autoload.php';
 
+use App\Core\Auth;
 use App\Core\Database;
 use App\Core\Rbac;
 use App\Support\Migrator;
@@ -39,7 +40,7 @@ $check('schema_migrations has 6 versions', count(Migrator::applied()) === 6);
 $roles = array_column(Database::all('SELECT name FROM roles'), 'name');
 $check('roles seeded (super_admin, sales_manager, sales_rep)', in_array('super_admin', $roles, true) && in_array('sales_manager', $roles, true) && in_array('sales_rep', $roles, true));
 $check('permissions seeded (>= 20)', (int)Database::val('SELECT COUNT(*) FROM permissions') >= 20);
-$check('super_admin has settings.manage', (int)Database::val("SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE r.name='super_admin' AND p.key='settings.manage'") === 1);
+$check('super_admin has settings.manage', (int)Database::val("SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE r.name='super_admin' AND `p`.`key`='settings.manage'") === 1);
 
 // ---- 3. settings roundtrip
 Settings::set('brand_name', 'کارخانه گز تست');
@@ -52,7 +53,7 @@ $check('product inserted', $pid > 0);
 
 // StockService uses Auth::id() for ledger attribution — actor must exist
 $adminId = Database::insert("INSERT INTO users (full_name, username, password_hash, role_id, is_active, created_at, updated_at) VALUES ('ادمین تست', 'ci_admin', ?, (SELECT id FROM roles WHERE name='super_admin'), 1, NOW(), NOW())", [password_hash('x', PASSWORD_BCRYPT, ['cost' => 4])]);
-$_SESSION['user_id'] = $adminId;
+Auth::login(['id' => $adminId, 'username' => 'ci_admin']);
 
 $pdo = Database::pdo();
 $pdo->beginTransaction();
@@ -81,8 +82,8 @@ try {
 $check('stock unchanged after failed tx', (int)Database::val('SELECT stock FROM products WHERE id = ?', [$pid]) === 6);
 
 // ---- 5. invoice counter: atomic per-Jalali-year sequence (ADR-007)
-$year = (int)(new DateTimeImmutable('now', new DateTimeZone('Asia/Tehran'))->format('Y'));
-$j = Jalali::fromGregorianDate(new DateTimeImmutable('now', new DateTimeZone('Asia/Tehran')));
+$nowTehran = new DateTimeImmutable('now', new DateTimeZone('Asia/Tehran'));
+$j = Jalali::fromGregorianDate($nowTehran);
 Database::execute('INSERT INTO invoice_counters (year, seq) VALUES (?, 1) ON DUPLICATE KEY UPDATE seq = LAST_INSERT_ID(seq + 1)', [(int)$j['jy']]);
 $seq1 = (int)Database::val('SELECT LAST_INSERT_ID()');
 Database::execute('INSERT INTO invoice_counters (year, seq) VALUES (?, 1) ON DUPLICATE KEY UPDATE seq = LAST_INSERT_ID(seq + 1)', [(int)$j['jy']]);
@@ -92,9 +93,9 @@ $check('invoice counter increments atomically', $seq2 === $seq1 + 1 && $seq1 >= 
 // ---- 6. RBAC: rep cannot see settings.manage; super_admin can
 $repRole = (int)Database::val("SELECT id FROM roles WHERE name = 'sales_rep'");
 $repId = Database::insert("INSERT INTO users (full_name, username, password_hash, role_id, is_active, created_at, updated_at) VALUES ('فروشنده تست', 'ci_rep', ?, ?, 1, NOW(), NOW())", [password_hash('x', PASSWORD_BCRYPT, ['cost' => 4]), $repRole]);
-$_SESSION['user_id'] = $repId;
+Auth::login(['id' => $repId, 'username' => 'ci_rep']);
 $check('sales_rep lacks settings.manage', Rbac::can('settings.manage') === false);
-$_SESSION['user_id'] = $adminId;
+Auth::login(['id' => $adminId, 'username' => 'ci_admin']);
 $check('super_admin has settings.manage', Rbac::can('settings.manage') === true);
 
 // ---- 7. NumberToWordsFa sanity (مبلغ به حروف)

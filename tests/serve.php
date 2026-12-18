@@ -6,7 +6,7 @@ declare(strict_types=1);
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 
 // Never serve sensitive areas
-if (preg_match('#^/(app|config|storage|database|docs|tests|build|vendor|\.github|\.git)(/|$)#', $path)) {
+if (preg_match('#^/(app|config|storage|database|docs|tests|build|vendor|\.github|\.git|resources/views)(/|$)#', $path)) {
     http_response_code(403);
     echo 'Forbidden';
     return true;
