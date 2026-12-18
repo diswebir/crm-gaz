@@ -25,11 +25,13 @@ done
 fail() {
   echo "SMOKE FAIL: $*" >&2
   if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
-    echo "::error::SMOKE FAIL: $* | server: $(tail -5 /tmp/php-server.log | tr '\n' ' ' | cut -c1-600)"
+    echo "::error::SMOKE FAIL: $* | server: $(tail -8 /tmp/php-server.log 2>/dev/null | tr '\n' ' ' | cut -c1-700)"
   fi
-  tail -20 /tmp/php-server.log >&2
+  tail -20 /tmp/php-server.log >&2 || true
   exit 1
 }
+
+trap 'fail "unexpected exit @ line $LINENO: $BASH_COMMAND"' ERR
 
 # 1. Login page renders
 curl -sc "$JAR" -s "$BASE/login" -o /tmp/login.html || fail "GET /login"
@@ -57,8 +59,8 @@ echo "OK   GET /dashboard"
 # 5. Invoice create → store → show → print roundtrip
 curl -sc "$JAR" -sb "$JAR" -s "$BASE/sales/invoices/new" -o /tmp/newinv.html || fail "GET create invoice"
 TOKEN2=$(sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' /tmp/newinv.html | head -1)
-PID=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT id FROM products WHERE sku = \'CI-DEMO-1\'");')
-CID=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT id FROM customers WHERE phone = \'09120000001\'");')
+PID=$(CI_SKU=CI-DEMO-1 php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT id FROM products WHERE sku = ?", [getenv("CI_SKU")]);')
+CID=$(CI_PHONE=09120000001 php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT id FROM customers WHERE phone = ?", [getenv("CI_PHONE")]);')
 [ -n "$PID" ] && [ -n "$CID" ] || fail "seed rows missing"
 code=$(curl -sc "$JAR" -sb "$JAR" -s -o /dev/null -w '%{http_code}' -X POST "$BASE/sales/invoices" \
   --data-urlencode "_token=$TOKEN2" \
@@ -87,7 +89,7 @@ grep -q 'مبلغ قابل پرداخت' /tmp/invprint.html || fail "print page 
 echo "OK   GET /sales/invoices/$INV_ID/print"
 
 # 6. Stock reduced by 2
-STOCK=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT stock FROM products WHERE sku = \'CI-DEMO-1\'");')
+STOCK=$(CI_SKU=CI-DEMO-1 php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT stock FROM products WHERE sku = ?", [getenv("CI_SKU")]);')
 [ "$STOCK" = "98" ] || fail "stock after invoice = $STOCK, expected 98"
 echo "OK   stock deducted atomically (98)"
 
