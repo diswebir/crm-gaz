@@ -19,3 +19,8 @@ Thumbs.db
 *.log
 .idea/
 .vscode/
+
+# Public uploads (user content; keep folder + rules, not files)
+uploads/*
+!uploads/.htaccess
+!uploads/**/.gitkeep

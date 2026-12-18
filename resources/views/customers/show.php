@@ -1,0 +1,121 @@
+<?php
+/** @var array $customer */
+/** @var int $invoiceCount */
+/** @var int $ltv */
+/** @var string|null $lastPurchase */
+/** @var array $invoices */
+/** @var array $interactions */
+/** @var array|null $assigned */
+/** @var array|null $birthInfo */
+/** @var string $membership */
+/** @var array $channelLabels */
+/** @var array $interactionLabels */
+use App\Core\Csrf;
+use App\Core\Rbac;
+$paymentLabels = ['paid' => 'پرداخت‌شده', 'partial' => 'بخشی', 'unpaid' => 'پرداخت‌نشده'];
+$editable = Rbac::can('customers.edit_own') || Rbac::can('customers.edit_all');
+?>
+<div class="page-head">
+  <h1><?= e($customer['full_name']) ?>
+    <span class="badge badge-<?= e($customer['channel']) ?>" style="vertical-align:middle"><?= e($channelLabels[$customer['channel']] ?? $customer['channel']) ?></span>
+    <?php if ($customer['type'] === 'organization'): ?><span class="badge badge-b2b" style="vertical-align:middle">سازمانی</span><?php endif; ?>
+  </h1>
+  <div class="actions">
+    <a class="btn btn-primary" href="<?= e(url('/sales/invoices/new?customer_id=' . $customer['id'])) ?>">+ فاکتور برای این مشتری</a>
+    <?php if ($editable): ?><a class="btn btn-ghost" href="<?= e(url('/customers/' . $customer['id'] . '/edit')) ?>">ویرایش</a><?php endif; ?>
+    <?php if (Rbac::can('customers.delete')): ?><form method="post" action="<?= e(url('/customers/' . $customer['id'] . '/delete')) ?>" style="display:inline"><?= Csrf::field() ?><button class="btn btn-danger btn-sm" type="submit" data-confirm="مشتری حذف (soft delete) شود؟ فاکتورها دست‌نخورده می‌مانند.">حذف</button></form><?php endif; ?>
+  </div>
+</div>
+
+<div class="kpi-grid" style="margin-bottom:var(--space-4)">
+  <div class="kpi-card"><div class="kpi-card__label">ارزش کل خرید (LTV)</div><div class="kpi-card__value"><?= fa_money($ltv) ?></div></div>
+  <div class="kpi-card accent-saffron"><div class="kpi-card__label">تعداد فاکتور فعال</div><div class="kpi-card__value"><?= fa_digits($invoiceCount) ?></div></div>
+  <div class="kpi-card accent-slate"><div class="kpi-card__label">آخرین خرید</div><div class="kpi-card__value" style="font-size:1.05rem"><?= $lastPurchase ? e(fa_date($lastPurchase, 'date')) : '—' ?></div></div>
+  <div class="kpi-card"><div class="kpi-card__label">مدت همکاری</div><div class="kpi-card__value" style="font-size:1.05rem"><?= e($membership) ?></div></div>
+</div>
+
+<div class="dashboard-columns">
+  <div>
+    <div class="card" style="margin-bottom:var(--space-4)">
+      <h2 class="card-title">مشخصات تماس</h2>
+      <div class="form-grid" style="margin-top:8px">
+        <div><div class="muted small">موبایل</div><div dir="ltr" style="text-align:right"><a href="tel:<?= e($customer['phone']) ?>"><b><?= fa_digits(e($customer['phone'])) ?></b></a></div></div>
+        <?php if (!empty($customer['phone2'])): ?><div><div class="muted small">موبایل دوم</div><div dir="ltr" style="text-align:right"><?= fa_digits(e($customer['phone2'])) ?></div></div><?php endif; ?>
+        <div><div class="muted small">کد ملی</div><div dir="ltr" style="text-align:right"><?= e($customer['national_id'] ?: '—') ?></div></div>
+        <div><div class="muted small">شهر</div><div><?= e($customer['city'] ?: '—') ?></div></div>
+        <div class="span-2"><div class="muted small">آدرس</div><div><?= e($customer['address'] ?: '—') ?></div></div>
+        <?php if ($birthInfo): ?><div><div class="muted small">تاریخ تولد</div><div><?= e($birthInfo['jalali']) ?> <span class="muted small">(<?= fa_digits($birthInfo['age']) ?> ساله)</span></div></div><?php endif; ?>
+        <div><div class="muted small">فروشندهٔ اختصاص‌داده</div><div><?= e($assigned['full_name'] ?? '—') ?></div></div>
+        <?php if (!empty($customer['shipping_pref'])): ?><div><div class="muted small">روش ارسال ترجیحی</div><div><?= e($customer['shipping_pref']) ?></div></div><?php endif; ?>
+        <?php if (!empty($customer['notes'])): ?><div class="span-2"><div class="muted small">یادداشت</div><div><?= e($customer['notes']) ?></div></div><?php endif; ?>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">فاکتورهای اخیر</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>شماره</th><th>مبلغ</th><th>پرداخت</th><th>وضعیت</th><th>تاریخ</th></tr></thead>
+          <tbody>
+            <?php if (!$invoices): ?><tr class="empty-row"><td colspan="5">هنوز فاکتوری برای این مشتری ثبت نشده است.</td></tr><?php endif; ?>
+            <?php foreach ($invoices as $inv): ?>
+              <tr class="<?= $inv['status'] === 'cancelled' ? 'row-warning' : '' ?>">
+                <td dir="ltr"><a href="<?= e(url('/sales/invoices/' . $inv['id'])) ?>"><code><?= e($inv['number']) ?></code></a></td>
+                <td><?= fa_money((int)$inv['grand_total']) ?></td>
+                <td><span class="badge badge-<?= e($inv['payment_status']) ?>"><?= e($paymentLabels[$inv['payment_status']] ?? $inv['payment_status']) ?></span></td>
+                <td><?= $inv['status'] === 'cancelled' ? '<span class="badge badge-unpaid">لغو شده</span>' : '<span class="badge badge-active">معتبر</span>' ?></td>
+                <td class="muted"><?= e(fa_date($inv['created_at'], 'date')) ?></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2 class="card-title">تعامل‌ها و پیگیری‌ها</h2>
+      <form method="post" action="<?= e(url('/customers/' . $customer['id'] . '/interactions')) ?>" style="margin-bottom:var(--space-4)">
+        <?= Csrf::field() ?>
+        <div class="form-grid">
+          <div class="field">
+            <label for="ix-type">نوع</label>
+            <select class="input" name="type" id="ix-type">
+              <?php foreach ($interactionLabels as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ix-due">موعد پیگیری <span class="muted small">(نوع پیگیری)</span></label>
+            <input class="input" type="datetime-local" name="due_at" id="ix-due" dir="ltr" style="text-align:left">
+          </div>
+          <div class="field span-2">
+            <label for="ix-body">متن</label>
+            <textarea class="input" name="body" id="ix-body" rows="2" required placeholder="مثال: تماس دربارهٔ سفارش گز عمده — قرارداد نمونه ارسال شود"></textarea>
+          </div>
+        </div>
+        <button class="btn btn-ghost" type="submit" style="margin-top:8px">+ ثبت تعامل</button>
+      </form>
+
+      <?php if (!$interactions): ?><p class="muted small">هنوز تعاملی ثبت نشده است.</p><?php endif; ?>
+      <?php foreach ($interactions as $ix): ?>
+        <div style="border:1px solid var(--color-border);border-radius:10px;padding:10px 12px;margin-bottom:8px">
+          <div class="flex-between">
+            <span class="badge badge-<?= $ix['type'] === 'follow_up' ? 'warning' : 'muted' ?>"><?= e($interactionLabels[$ix['type']] ?? $ix['type']) ?></span>
+            <span class="muted small"><?= e(fa_date($ix['created_at'], 'datetime')) ?> — <?= e($ix['user_name'] ?? 'سیستمی') ?></span>
+          </div>
+          <p style="margin:8px 0 4px;line-height:2"><?= nl2br(e($ix['body'])) ?></p>
+          <?php if ($ix['type'] === 'follow_up'): ?>
+            <?php if ($ix['done_at']): ?>
+              <span class="badge badge-paid">انجام شد — <?= e(fa_date($ix['done_at'], 'date')) ?></span>
+            <?php else: ?>
+              <div class="flex-between"><span class="muted small">موعد: <?= $ix['due_at'] ? e(fa_date($ix['due_at'], 'datetime')) : 'نامشخص' ?></span>
+                <form method="post" action="<?= e(url('/interactions/' . $ix['id'] . '/done')) ?>"><?= Csrf::field() ?><button class="btn btn-ghost btn-sm" type="submit">✓ انجام شد</button></form>
+              </div>
+            <?php endif; ?>
+          <?php endif; ?>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</div>

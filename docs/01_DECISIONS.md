@@ -54,7 +54,7 @@ XLSX = فایل ZIP از XML (SpreadsheetML). نوشتن آن با `ZipArchive` 
 ### ADR-006 — مالیات: دستی در سطح فاکتور + پیش‌فرض ۱۰٪ در تنظیمات — `ACCEPTED`
 `settings.tax_rate_default = 10` (قابل تغییر در تنظیمات). هر فاکتور فیلد `tax_rate` مستقل خود را دارد (پیش‌پر از پیش‌فرض؛ ویرایش دستی همیشه ممکن است — به‌ویژه برای فاکتور سازمانی). ذخیره‌ی `tax_rate` به‌صورت `DECIMAL(5,2)` در خود فاکتور؛ تغییر پیش‌فرض تنظیمات، فاکتورهای تاریخی را عوض **نمی‌کند**.
 
-### ADR-007 — شماره‌گذاری فاکتور: `{PREFIX}-{YEAR_JALALI_2DIGIT}-{SEQ4}` — `ACCEPTED`
+### ADR-007 — شماره‌گذاری فاکتور: `{PREFIX}-{YEAR_JALALI_4DIGIT}-{SEQ4}` — `ACCEPTED`
 مثال: `INV-1404-0001`. PREFIX از `settings.invoice_prefix` (پیش‌فرض `INV`). شمارنده اتمیک در ترنزاکشن از جدول `invoice_counters(year, seq)` با `INSERT ... ON DUPLICATE KEY UPDATE seq = LAST_INSERT_ID(seq+1)`.
 
 ### ADR-008 — عدم یکپارچه‌سازی فروشگاه آنلاین (فعلاً) — `ACCEPTED`
