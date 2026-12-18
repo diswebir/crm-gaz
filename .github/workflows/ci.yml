@@ -79,7 +79,13 @@ jobs:
           mkdir -p config storage/logs
           cp config/config.ci.php config/config.php
       - name: Run migrations
-        run: php database/migrate.php
+        run: |
+          if ! php database/migrate.php > /tmp/migrate.log 2>&1; then
+            echo "::error::$(tail -c 900 /tmp/migrate.log | tr '\n' ' ' | tr -d '\r')"
+            cat /tmp/migrate.log
+            exit 1
+          fi
+          cat /tmp/migrate.log
       - name: Integration test (migrations, RBAC, stock engine, counter)
         run: php tests/integration.php
       - name: Render test (every view with fixtures, strict mode)

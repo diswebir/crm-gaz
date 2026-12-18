@@ -12,6 +12,10 @@ try {
     echo $done === [] ? "Nothing to migrate (already up to date).\n" : ('Applied: ' . implode(', ', $done) . "\n");
     exit(0);
 } catch (Throwable $e) {
-    fwrite(STDERR, 'Migration failed: ' . $e->getMessage() . "\n");
+    $detail = get_class($e) . ': ' . $e->getMessage() . ($e->getPrevious() ? ' | prev: ' . $e->getPrevious()->getMessage() : '');
+    fwrite(STDERR, 'Migration failed: ' . $detail . "\n");
+    if (getenv('GITHUB_ACTIONS') === 'true') {
+        echo '::error::Migration failed: ' . str_replace(["\r", "\n"], ' ', $detail) . "\n";
+    }
     exit(1);
 }
