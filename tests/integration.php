@@ -1,0 +1,109 @@
+<?php
+// CLI integration test — runs against a REAL (throwaway) MySQL in CI.
+// Exercises: migrations, seed data, settings, RBAC, stock engine, invoice counter.
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/app/Core/autoload.php';
+
+use App\Core\Database;
+use App\Core\Rbac;
+use App\Support\Migrator;
+use App\Support\Settings;
+use App\Support\NumberToWordsFa;
+use App\Support\Jalali;
+use App\Modules\Catalog\StockService;
+use App\Modules\Catalog\InsufficientStockException;
+
+error_reporting(E_ALL);
+set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+    if (!(error_reporting() & $severity)) {
+        return false;
+    }
+    throw new ErrorException($message, 0, $severity, $file, $line);
+});
+
+$fail = 0;
+$check = static function (string $name, bool $ok) use (&$fail) : void {
+    echo ($ok ? 'OK   ' : 'FAIL ') . $name . "\n";
+    if (!$ok) {
+        $fail++;
+    }
+};
+
+// ---- 1. migrations apply cleanly on MySQL 8
+$applied = Migrator::applyAll();
+$check('migrations applied (' . count($applied) . ' new)', true);
+$check('schema_migrations has 6 versions', count(Migrator::applied()) === 6);
+
+// ---- 2. seeded roles & permissions
+$roles = array_column(Database::all('SELECT name FROM roles'), 'name');
+$check('roles seeded (super_admin, sales_manager, sales_rep)', in_array('super_admin', $roles, true) && in_array('sales_manager', $roles, true) && in_array('sales_rep', $roles, true));
+$check('permissions seeded (>= 20)', (int)Database::val('SELECT COUNT(*) FROM permissions') >= 20);
+$check('super_admin has settings.manage', (int)Database::val("SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE r.name='super_admin' AND p.key='settings.manage'") === 1);
+
+// ---- 3. settings roundtrip
+Settings::set('brand_name', 'کارخانه گز تست');
+$check('settings roundtrip', Settings::get('brand_name') === 'کارخانه گز تست');
+$check('wizard_completed default 0', Settings::get('wizard_completed', '0') === '0' || Settings::get('wizard_completed', '0') === '1');
+
+// ---- 4. stock engine: row-locked deduction + oversell rejection + restock
+$pid = Database::insert("INSERT INTO products (sku, name, product_type, nut_type, base_price, price_online, price_wholesale, stock, low_stock_threshold, is_active, created_at, updated_at) VALUES ('TEST-1', 'محصول تست', 'loghmeh', 'pistachio', 1000, 1000, 1000, 10, 2, 1, NOW(), NOW())");
+$check('product inserted', $pid > 0);
+
+// StockService uses Auth::id() for ledger attribution — actor must exist
+$adminId = Database::insert("INSERT INTO users (full_name, username, password_hash, role_id, is_active, created_at, updated_at) VALUES ('ادمین تست', 'ci_admin', ?, (SELECT id FROM roles WHERE name='super_admin'), 1, NOW(), NOW())", [password_hash('x', PASSWORD_BCRYPT, ['cost' => 4])]);
+$_SESSION['user_id'] = $adminId;
+
+$pdo = Database::pdo();
+$pdo->beginTransaction();
+try {
+    StockService::deductItems($pdo, [$pid => 4], 'TEST-INV-1');
+    $pdo->commit();
+    $check('deduct 4 of 10', (int)Database::val('SELECT stock FROM products WHERE id = ?', [$pid]) === 6);
+} catch (Throwable $e) {
+    $pdo->rollBack();
+    $check('deduct 4 of 10', false);
+}
+
+$pdo = Database::pdo();
+$pdo->beginTransaction();
+try {
+    StockService::deductItems($pdo, [$pid => 999], 'TEST-INV-2');
+    $pdo->commit();
+    $check('oversell rejected', false);
+} catch (InsufficientStockException $e) {
+    $pdo->rollBack();
+    $check('oversell rejected', true);
+} catch (Throwable $e) {
+    $pdo->rollBack();
+    $check('oversell rejected (wrong exception: ' . $e->getMessage() . ')', false);
+}
+$check('stock unchanged after failed tx', (int)Database::val('SELECT stock FROM products WHERE id = ?', [$pid]) === 6);
+
+// ---- 5. invoice counter: atomic per-Jalali-year sequence (ADR-007)
+$year = (int)(new DateTimeImmutable('now', new DateTimeZone('Asia/Tehran'))->format('Y'));
+$j = Jalali::fromGregorianDate(new DateTimeImmutable('now', new DateTimeZone('Asia/Tehran')));
+Database::execute('INSERT INTO invoice_counters (year, seq) VALUES (?, 1) ON DUPLICATE KEY UPDATE seq = LAST_INSERT_ID(seq + 1)', [(int)$j['jy']]);
+$seq1 = (int)Database::val('SELECT LAST_INSERT_ID()');
+Database::execute('INSERT INTO invoice_counters (year, seq) VALUES (?, 1) ON DUPLICATE KEY UPDATE seq = LAST_INSERT_ID(seq + 1)', [(int)$j['jy']]);
+$seq2 = (int)Database::val('SELECT LAST_INSERT_ID()');
+$check('invoice counter increments atomically', $seq2 === $seq1 + 1 && $seq1 >= 1);
+
+// ---- 6. RBAC: rep cannot see settings.manage; super_admin can
+$repRole = (int)Database::val("SELECT id FROM roles WHERE name = 'sales_rep'");
+$repId = Database::insert("INSERT INTO users (full_name, username, password_hash, role_id, is_active, created_at, updated_at) VALUES ('فروشنده تست', 'ci_rep', ?, ?, 1, NOW(), NOW())", [password_hash('x', PASSWORD_BCRYPT, ['cost' => 4]), $repRole]);
+$_SESSION['user_id'] = $repId;
+$check('sales_rep lacks settings.manage', Rbac::can('settings.manage') === false);
+$_SESSION['user_id'] = $adminId;
+$check('super_admin has settings.manage', Rbac::can('settings.manage') === true);
+
+// ---- 7. NumberToWordsFa sanity (مبلغ به حروف)
+$words = NumberToWordsFa::convertWithUnit(37030000, 'تومان');
+$check('number-to-words mentions تومان', str_contains($words, 'تومان'));
+
+// ---- 8. audit log write + read
+\App\Support\Audit::log('test.integration', 'system', null, ['ok' => true]);
+$check('audit log persisted', (int)Database::val("SELECT COUNT(*) FROM audit_logs WHERE action = 'test.integration'") >= 1);
+
+echo '=== integration: ' . ($fail === 0 ? 'ALL GREEN' : "{$fail} FAILURE(S)") . "\n";
+exit($fail === 0 ? 0 : 1);

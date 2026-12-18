@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  syntax:
+    name: PHP syntax & JS syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, gd, pdo_mysql, json, curl, tokenizer, xml
+      - name: Lint all PHP files
+        run: |
+          set -e
+          fail=0
+          while IFS= read -r f; do
+            out=$(php -l "$f" 2>&1) || { echo "$out"; fail=1; }
+          done < <(find . -type f -name '*.php' -not -path './vendor/*' -not -path './node_modules/*')
+          exit $fail
+      - name: JS syntax check
+        run: |
+          for f in resources/js/*.js; do node --check "$f"; done
+
+  integration:
+    name: Migrate + render + HTTP smoke (MySQL 8)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_secret
+          MYSQL_DATABASE: crmgaz_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_secret"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: crmgaz_test
+      DB_USER: root
+      DB_PASS: ci_secret
+      APP_ENV: test
+      APP_DEBUG: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, intl, gd, pdo_mysql, json, curl, tokenizer, xml
+      - name: Wait for MySQL and create database
+        run: |
+          php -r '
+            $tries = 40;
+            while ($tries-- > 0) {
+                try {
+                    $pdo = new PDO("mysql:host=127.0.0.1;port=3306;charset=utf8mb4", "root", "ci_secret", [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+                    $pdo->exec("CREATE DATABASE IF NOT EXISTS crmgaz_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+                    exit(0);
+                } catch (Throwable $e) { usleep(500000); }
+            }
+            fwrite(STDERR, "MySQL did not become ready\n");
+            exit(1);
+          '
+      - name: Installer-equivalent state (config.php for file check)
+        run: |
+          mkdir -p config storage/logs
+          cp config/config.ci.php config/config.php
+      - name: Run migrations
+        run: php database/migrate.php
+      - name: Integration test (migrations, RBAC, stock engine, counter)
+        run: php tests/integration.php
+      - name: Render test (every view with fixtures, strict mode)
+        run: php tests/render.php
+      - name: Seed throwaway CI state (installed.lock + wizard_completed)
+        run: php tests/seed.php
+      - name: HTTP smoke test (login → dashboard → invoice → print → stock)
+        run: bash tests/http.sh
