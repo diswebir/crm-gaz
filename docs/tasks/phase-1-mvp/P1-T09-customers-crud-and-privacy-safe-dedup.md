@@ -3,7 +3,7 @@ id: P1-T09
 title: Customers CRUD & Privacy-Safe Deduplication
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T05, P1-T08]
 persona: Backend Agent
 req_ref: [FR-02, FR-08, ENH-03]
@@ -66,13 +66,13 @@ req_ref: [FR-02, FR-08, ENH-03]
   - Add an individual customer and an organization customer, switch between Rep A and Admin logins, verify isolation, bulk transfer checkbox bar, and duplicate error message.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] ثبت و ویرایش مشتری حقیقی و سازمانی پایه با کانال فروش، اعتبارسنجی ایرانی، تاریخ تولد شمسی و حذف نرم کار کند.
-- [ ] فروشنده هیچ راهی برای دیدن، جستجو، ویرایش یا حذف مشتری فروشنده دیگر نداشته باشد و `assigned_to` دستکاری‌شده نادیده گرفته شود.
-- [ ] تشخیص تکراری روی موبایل نرمال‌شده و کد ملی در کل سیستم کار کند و برای `sales_rep` هیچ اطلاعاتی از مشتری یا فروشنده دیگر افشا نکند.
-- [ ] تمام تست‌های جدید (به‌ویژه تست‌های IDOR و حفظ حریم خصوصی) و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] ثبت و ویرایش مشتری حقیقی و سازمانی پایه با کانال فروش، اعتبارسنجی ایرانی، تاریخ تولد شمسی و حذف نرم کار کند.
+- [x] فروشنده هیچ راهی برای دیدن، جستجو، ویرایش یا حذف مشتری فروشنده دیگر نداشته باشد و `assigned_to` دستکاری‌شده نادیده گرفته شود.
+- [x] تشخیص تکراری روی موبایل نرمال‌شده و کد ملی در کل سیستم کار کند و برای `sales_rep` هیچ اطلاعاتی از مشتری یا فروشنده دیگر افشا نکند.
+- [x] تمام تست‌های جدید (به‌ویژه تست‌های IDOR و حفظ حریم خصوصی) و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Repositories/CustomerRepository.php`, `app/Services/CustomerService.php`, `app/Controllers/CustomerController.php`, `app/Views/customers/{index,form}.php`, `app/bootstrap.php`, `app/routes.php`, `tests/Security/CustomerIsolationAndDuplicateTest.php`.
+- **Test Results:** `php -l` passed on all modified/created files; `php tests/run.php` -> `60 passed, 0 failed, 60 total | Assertions: 685`.
+- **Notes / Risks:** Every scoped query in `CustomerRepository` enforces `AND c.assigned_to = ?` when `$assignedToScope !== null`. Duplicate checks for `sales_rep` on records owned by another rep return strictly `{ "exists": true }` on the rate-limited API (30 req / 60s) and a generic non-identifying Persian validation error on submit.

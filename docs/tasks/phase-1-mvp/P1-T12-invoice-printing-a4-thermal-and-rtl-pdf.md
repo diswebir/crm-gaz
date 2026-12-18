@@ -3,7 +3,7 @@ id: P1-T12
 title: Invoice Printing (A4/Thermal) & RTL PDF
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T11]
 persona: Backend Agent
 req_ref: [FR-07, FR-00]
@@ -66,15 +66,15 @@ req_ref: [FR-07, FR-00]
   - Open `/invoices/{id}/print?format=a4`, `/invoices/{id}/print?format=thermal&width=80`, and `/invoices/{id}/print?format=thermal&width=58` in browser; also convert generated PDF first page to image if tool available or inspect embedded font/glyph output to confirm Persian RTL rendering is connected and not reversed.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] نمای چاپی A4 و فیش حرارتی (`80mm` و `58mm`) با برندینگ وایت‌لیبل، `@media print` و چیدمان تمیز RTL آماده باشند.
-- [ ] دانلود PDF در هر دو فرمت A4 و حرارتی با `mPDF` و فونت تعبیه‌شده `Vazirmatn` بدون نیاز به Chromium و با اتصال صحیح حروف فارسی کار کند.
-- [ ] پیش از تولید PDF، `session_write_close()` فراخوانی شود و بارگذاری لوگو صرفاً از مسیر محلی مجاز (ضد-SSRF) باشد.
-- [ ] فاکتور ابطال‌شده دارای نشان/واترمارک واضح «ابطال‌شده» باشد و ردیف مالیات فقط در صورت غیرصفر بودن نمایش داده شود.
-- [ ] دسترسی RBAC روی `/print` و `/pdf` برقرار بوده و هیچ `// TODO` یا placeholder وجود نداشته باشد.
-- [ ] تمام تست‌های جدید و قبلی پاس شوند.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] نمای چاپی A4 و فیش حرارتی (`80mm` و `58mm`) با برندینگ وایت‌لیبل، `@media print` و چیدمان تمیز RTL آماده باشند.
+- [x] دانلود PDF در هر دو فرمت A4 و حرارتی با `mPDF` و فونت تعبیه‌شده `Vazirmatn` بدون نیاز به Chromium و با اتصال صحیح حروف فارسی کار کند.
+- [x] پیش از تولید PDF، `session_write_close()` فراخوانی شود و بارگذاری لوگو صرفاً از مسیر محلی مجاز (ضد-SSRF) باشد.
+- [x] فاکتور ابطال‌شده دارای نشان/واترمارک واضح «ابطال‌شده» باشد و ردیف مالیات فقط در صورت غیرصفر بودن نمایش داده شود.
+- [x] دسترسی RBAC روی `/print` و `/pdf` برقرار بوده و هیچ `// TODO` یا placeholder وجود نداشته باشد.
+- [x] تمام تست‌های جدید و قبلی پاس شوند.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `vendor/` (`mpdf/mpdf` 8.2.5 + 6 وابستگی سبک جمعاً `8.3M` با حفظ `LICENSE` و حذف فونت‌های غیرفارسی), `vendor/autoload.php`, `assets/css/print.css`, `app/Views/layouts/print.php`, `app/Views/invoices/{print_a4,print_thermal,print_a4_pdf,print_thermal_pdf}.php`, `app/Services/InvoicePdfService.php`, `app/Controllers/InvoiceController.php`, `app/bootstrap.php`, `app/routes.php`, `tests/Integration/InvoicePrintAndPdfTest.php`.
+- **Test Results:** `php -l` تمام فایل‌ها OK؛ `tests/run.php`: `67/67` پاس (`791` assertion) شامل تولید واقعی PDF فارسی RTL در فرمت A4 و حرارتی (`%PDF-`) و تست RBAC/XSS.
+- **Notes / Risks:** `autoLangToFont=false` و `useOTL=0xFF` با `Vazirmatn` تنظیم شد تا هم اتصال حروف فارسی دقیق باشد و هم بدون نیاز به فونت‌های اضافی `mPDF` اجرا شود.

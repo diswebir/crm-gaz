@@ -3,7 +3,7 @@ id: P1-T02
 title: Database Layer & MVP Migrations
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T01]
 persona: Backend Agent
 req_ref: [NFR]
@@ -50,14 +50,14 @@ req_ref: [NFR]
   - None (backend-only task).
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] هر ۴ فایل مایگریشن با SQL خالص و استاندارد MySQL (`InnoDB`, `utf8mb4_unicode_ci`) ایجاد شده و تمام ۱۶ جدول و ایندکس‌های سند `00_ARCHITECTURE.md` را بسازند.
-- [ ] `Migrator` و `DefaultSeeder` کاملاً idempotent باشند و اجرای مجدد آن‌ها خطا یا رکورد تکراری ایجاد نکند.
-- [ ] `Database::transaction()` در بروز خطا rollback کامل انجام دهد و از `EMULATE_PREPARES => false` استفاده کند.
-- [ ] هیچ `// TODO`، placeholder یا خطای سینتکس وجود نداشته باشد.
-- [ ] تمام تست‌های جدید و تست‌های قبلی (`P1-T01`) پاس شوند.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] هر ۴ فایل مایگریشن با SQL خالص و استاندارد MySQL (`InnoDB`, `utf8mb4_unicode_ci`) ایجاد شده و تمام ۱۶ جدول و ایندکس‌های سند `00_ARCHITECTURE.md` را بسازند.
+- [x] `Migrator` و `DefaultSeeder` کاملاً idempotent باشند و اجرای مجدد آن‌ها خطا یا رکورد تکراری ایجاد نکند.
+- [x] `Database::transaction()` در بروز خطا rollback کامل انجام دهد و از `EMULATE_PREPARES => false` استفاده کند.
+- [x] هیچ `// TODO`، placeholder یا خطای سینتکس وجود نداشته باشد.
+- [x] تمام تست‌های جدید و تست‌های قبلی (`P1-T01`) پاس شوند.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Core/Database.php`, `app/Core/Migrator.php`, `app/bootstrap.php`, `database/migrations/0001_create_core_tables.sql`, `0002_create_catalog_and_shipping_tables.sql`, `0003_create_customer_tables.sql`, `0004_create_invoice_tables.sql`, `database/seeds/DefaultSeeder.php`, `tests/SqliteSchemaTranslator.php`, `tests/DatabaseTestCase.php`, `tests/Unit/DatabaseTest.php`, `tests/Unit/MySqlMigrationSyntaxTest.php`, `tests/Integration/MigratorAndSeederTest.php`.
+- **Test Results:** `php -l` passed across all PHP files; `php tests/run.php` -> `25 passed, 0 failed, 25 total | Assertions: 233`.
+- **Notes / Risks:** Fixed SQLite `BEGIN IMMEDIATE` raw transaction commit/rollback tracking in `Database::transaction()` since PDO does not toggle `PDO::inTransaction()` after `exec('BEGIN IMMEDIATE')`. Used MySQL 5.7–8.4 compatible `sql_mode`. Canonical migrations are verified with static MySQL checks and executed on SQLite via `tests/SqliteSchemaTranslator.php` (live MySQL verification runs when `TEST_DB_DSN` is set).

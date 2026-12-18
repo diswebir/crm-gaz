@@ -3,7 +3,7 @@ id: P1-T10
 title: Customer 360° Profile & Notes
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T09]
 persona: Frontend Agent
 req_ref: [FR-03, ENH-08]
@@ -59,14 +59,14 @@ req_ref: [FR-03, ENH-08]
   - View 360° profile on desktop & mobile widths, verify RTL alignment, membership duration text, Jalali dates, empty invoice state, and adding a note.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] پروفایل ۳۶۰ درجه تمام مشخصات هویتی، تاریخ تولد شمسی، مدت عضویت خودکار، روش ارسال پیش‌فرض، کارت‌های KPI، تاریخچه فاکتورها و یادداشت‌ها را نمایش دهد.
-- [ ] محاسبه LTV و تعداد سفارش فقط فاکتورهای قطعی (`finalized` `invoice`) را شامل شود و پیش‌فاکتور/ابطال‌شده را حساب نکند.
-- [ ] ایزولاسیون RBAC روی مشاهده پروفایل و ثبت/حذف یادداشت به‌طور کامل رعایت شود و XSS مسدود گردد.
-- [ ] هیچ ویجت یا عدد ساختگی برای وفاداری یا چک در صفحه قرار نگیرد.
-- [ ] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] پروفایل ۳۶۰ درجه تمام مشخصات هویتی، تاریخ تولد شمسی، مدت عضویت خودکار، روش ارسال پیش‌فرض، کارت‌های KPI، تاریخچه فاکتورها و یادداشت‌ها را نمایش دهد.
+- [x] محاسبه LTV و تعداد سفارش فقط فاکتورهای قطعی (`finalized` `invoice`) را شامل شود و پیش‌فاکتور/ابطال‌شده را حساب نکند.
+- [x] ایزولاسیون RBAC روی مشاهده پروفایل و ثبت/حذف یادداشت به‌طور کامل رعایت شود و XSS مسدود گردد.
+- [x] هیچ ویجت یا عدد ساختگی برای وفاداری یا چک در صفحه قرار نگیرد.
+- [x] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Repositories/CustomerNoteRepository.php`, `app/Services/CustomerProfileService.php`, `app/Controllers/CustomerController.php` (`show`, `addNote`, `deleteNote`), `app/Views/customers/show.php`, `app/bootstrap.php`, `app/routes.php`, `assets/css/app.css` (rebuilt), `tests/Integration/CustomerProfileAndNotesTest.php`.
+- **Test Results:** `npm run build:css` succeeded (`assets/css/app.css` 38K, total `assets/` 568K); `php -l` passed on all 137 PHP files; `php tests/run.php` -> `62 passed, 0 failed, 62 total | Assertions: 709`; all 13 Batch 3 routes rendered HTTP 200 with zero warnings under strict `ErrorException` handler; zero `TODO`/`FIXME` and zero external CDN references.
+- **Notes / Risks:** KPI aggregation uses portable SQL (`CASE WHEN`) excluding `proforma`, `draft`, `cancelled`, and soft-deleted invoices. Post-transfer profile access allows the new owner to view the customer's historical invoices (with original `salesperson_name_snapshot`) while returning `404` to the former owner.

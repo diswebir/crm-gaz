@@ -3,7 +3,7 @@ id: P1-T13
 title: MVP Dashboards, Quick Search & Phase 1 Gate
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T06, P1-T10, P1-T11, P1-T12]
 persona: QA Agent
 req_ref: [FR-11, FR-04, NFR]
@@ -65,15 +65,15 @@ req_ref: [FR-11, FR-04, NFR]
   - Inspect Admin and Sales Rep dashboards in live preview (desktop & mobile, Light & Dark, switching across the 5 palettes), test quick-access widgets and topbar search, verify zero console errors or 404 assets.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] داشبورد مدیر (آمار کل، تفکیک کانال، فروشندگان برتر با انتساب تاریخی، کمبود موجودی، فاکتورهای اخیر، ویجت دسترسی سریع) و داشبورد فروشنده (کاملاً ایزوله‌شده) پیاده‌سازی شوند.
-- [ ] جستجوی سریع نوار بالا با رعایت کامل RBAC روی مشتریان، فاکتورها و محصولات کار کند.
-- [ ] `README.md` شامل راهنمای نصب روی cPanel بدون ترمینال و چک‌لیست تست MySQL واقعی نوشته شود.
-- [ ] تمام فایل‌های PHP با `php -l` بدون خطا، و کل مجموعه تست‌های واحد، یکپارچگی، امنیتی و E2E صددرصد سبز باشند.
-- [ ] هیچ `// TODO`، `FIXME`، داده ساختگی یا CDN خارجی وجود نداشته باشد.
-- [ ] پیش‌نمایش زنده (Live Preview) اجرا و بررسی شده باشد.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شده و خلاصه نهایی فاز ۱ برای تأیید کاربر آماده شود.
+- [x] داشبورد مدیر (آمار کل، تفکیک کانال، فروشندگان برتر با انتساب تاریخی، کمبود موجودی، فاکتورهای اخیر، ویجت دسترسی سریع) و داشبورد فروشنده (کاملاً ایزوله‌شده) پیاده‌سازی شوند.
+- [x] جستجوی سریع نوار بالا با رعایت کامل RBAC روی مشتریان، فاکتورها و محصولات کار کند.
+- [x] `README.md` شامل راهنمای نصب روی cPanel بدون ترمینال و چک‌لیست تست MySQL واقعی نوشته شود.
+- [x] تمام فایل‌های PHP با `php -l` بدون خطا، و کل مجموعه تست‌های واحد، یکپارچگی، امنیتی و E2E صددرصد سبز باشند.
+- [x] هیچ `// TODO`، `FIXME`، داده ساختگی یا CDN خارجی وجود نداشته باشد.
+- [x] پیش‌نمایش زنده (Live Preview) اجرا و بررسی شده باشد.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شده و خلاصه نهایی فاز ۱ برای تأیید کاربر آماده شود.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Repositories/DashboardRepository.php`, `app/Services/SearchService.php`, `app/Controllers/{Dashboard,Search}Controller.php`, `app/Views/dashboard/{admin,sales}.php`, `app/Views/search/index.php`, `app/bootstrap.php`, `app/routes.php`, `README.md`, `tests/Integration/DashboardSearchAndGateTest.php`.
+- **Test Results:** `npm run build:css` (`assets/css/app.css` `39K`, `assets/` `572K`, `vendor/` `8.3M`)؛ `php -l` روی تمام `160` فایل PHP بدون خطا؛ `tests/run.php`: `71/71` پاس (`891` assertion)؛ بررسی رندر ۱۲ مسیر دسته ۴ با `ErrorException` همگی `HTTP 200`؛ بدون `TODO`/`FIXME` یا CDN خارجی.
+- **Notes / Risks:** پیش‌نمایش زنده روی `0.0.0.0:8080` از طریق `@php-wasm/node` با پایگاه داده آزمایشی SQLite موقت در `/tmp/crm-preview-root` راه‌اندازی شد تا مخزن اصلی آماده نصب تمیز روی cPanel باقی بماند.

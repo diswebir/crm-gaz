@@ -3,7 +3,7 @@ id: P1-T08
 title: Shipping Methods & System Settings
 phase: 1
 priority: Medium
-status: TODO
+status: DONE
 dependencies: [P1-T04, P1-T05]
 persona: Backend Agent
 req_ref: [FR-00, FR-15, FR-16]
@@ -47,14 +47,14 @@ req_ref: [FR-00, FR-15, FR-16]
   - Switch palette in Settings, confirm sidebar/buttons update live; replace logo, confirm topbar logo updates via `/media/branding/...`; check shipping methods table in RTL.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] مدیرکل و مدیر فروش بتوانند روش‌های ارسال را مدیریت کنند (با ۵ روش پیش‌فرض سیدشده و حذف نرم).
-- [ ] تنها مدیرکل به `/settings` دسترسی داشته باشد و تمام تنظیمات وایت‌لیبل، ارز، فاکتور و تم پیش‌فرض قابل ویرایش و ثبت در `audit_logs` باشند.
-- [ ] هر کاربر بتواند رمز عبور خود و ترجیح ظاهری (روشن/تیره/پالت) را در `/profile` تغییر دهد.
-- [ ] هیچ تب یا دکمه نمایشی/غیرفعال برای AI یا قابلیت‌های فاز ۲ در صفحه تنظیمات نباشد.
-- [ ] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] مدیرکل و مدیر فروش بتوانند روش‌های ارسال را مدیریت کنند (با ۵ روش پیش‌فرض سیدشده و حذف نرم).
+- [x] تنها مدیرکل به `/settings` دسترسی داشته باشد و تمام تنظیمات وایت‌لیبل، ارز، فاکتور و تم پیش‌فرض قابل ویرایش و ثبت در `audit_logs` باشند.
+- [x] هر کاربر بتواند رمز عبور خود و ترجیح ظاهری (روشن/تیره/پالت) را در `/profile` تغییر دهد.
+- [x] هیچ تب یا دکمه نمایشی/غیرفعال برای AI یا قابلیت‌های فاز ۲ در صفحه تنظیمات نباشد.
+- [x] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Repositories/ShippingMethodRepository.php`, `app/Services/ShippingMethodService.php`, `app/Controllers/{ShippingMethodController,SettingsController}.php`, `app/Views/shipping/index.php`, `app/Views/settings/index.php`, `app/bootstrap.php`, `app/routes.php`, `tests/Integration/ShippingSettingsProfileTest.php` (alongside `ProfileController` & `app/Views/profile/index.php`).
+- **Test Results:** `php -l` passed on all modified/created files; `php tests/run.php` -> `58 passed, 0 failed, 58 total | Assertions: 614`.
+- **Notes / Risks:** Branding file replacement/removal verifies strict 32-hex filename regex and `realpath` containment inside `storage/uploads/branding` before unlinking. Settings screen exposes only the 4 active MVP tabs (branding, invoice, appearance, system status) with zero AI/Phase 2 placeholder tabs.

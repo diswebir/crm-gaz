@@ -3,7 +3,7 @@ id: P1-T01
 title: Project Scaffolding & Core Runtime
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: []
 persona: Backend Agent
 req_ref: [NFR]
@@ -66,13 +66,13 @@ req_ref: [NFR]
   - Run `GET /health` against local PHP server and confirm JSON `{ "ok": true, ... }` response with security headers.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] اسکلت پوشه‌ها، `index.php` ریشه و `.htaccess`های محافظتی مطابق `docs/00_ARCHITECTURE.md` ایجاد شده و با نصب در زیرپوشه (`BASE_PATH`) سازگار باشند.
-- [ ] تمام کلاس‌های هسته (`Autoloader`, `Router`, `Request`, `Response`, `Config`, `Session`, `Csrf`, `Crypto`, `Digits`, `Validator`, `RateLimiter`, `Logger`, `Upload`) بدون خطای سینتکس و بدون وابستگی خارجی کار کنند.
-- [ ] هیچ `// TODO`، placeholder یا کد ناتمام وجود نداشته باشد و تمام فایل‌های PHP با `php -l` بدون خطا باشند.
-- [ ] تمام تست‌های واحد و امنیتی جدید پاس شوند.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] اسکلت پوشه‌ها، `index.php` ریشه و `.htaccess`های محافظتی مطابق `docs/00_ARCHITECTURE.md` ایجاد شده و با نصب در زیرپوشه (`BASE_PATH`) سازگار باشند.
+- [x] تمام کلاس‌های هسته (`Autoloader`, `Router`, `Request`, `Response`, `Config`, `Session`, `Csrf`, `Crypto`, `Digits`, `Validator`, `RateLimiter`, `Logger`, `Upload`) بدون خطای سینتکس و بدون وابستگی خارجی کار کنند.
+- [x] هیچ `// TODO`، placeholder یا کد ناتمام وجود نداشته باشد و تمام فایل‌های PHP با `php -l` بدون خطا باشند.
+- [x] تمام تست‌های واحد و امنیتی جدید پاس شوند.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `index.php`, `.htaccess`, `.gitignore`, `.env.example`, `.htaccess` & `index.php` guards across `app/`, `database/`, `storage/`, `cli/`, `cron/`, `vendor/`, `docs/`, `tests/`, `resources/`, `storage/uploads/.htaccess`, `app/Core/*` (including `Exceptions/*`), `app/Middleware/*`, `app/helpers.php`, `app/bootstrap.php`, `app/routes.php`, `tests/bootstrap.php`, `tests/TestCase.php`, `tests/run.php`, `tests/Unit/*`, `tests/Security/CoreMiddlewareAndUploadTest.php`.
+- **Test Results:** `php -l` passed across all PHP files; `php tests/run.php` -> `19 passed, 0 failed, 19 total | Assertions: 114`.
+- **Notes / Risks:** Local sandbox PHP 8.3.33 runtime provisioned outside repo via `@php-wasm/node` (`/home/user/.local/bin/php`). `SecurityHeadersMiddleware` defaults to `X-Frame-Options: SAMEORIGIN` and only omits it when `ALLOW_IFRAME_PREVIEW=true` is explicitly set for preview iframes.

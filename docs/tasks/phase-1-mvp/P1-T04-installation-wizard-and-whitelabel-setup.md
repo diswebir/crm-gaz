@@ -3,7 +3,7 @@ id: P1-T04
 title: Installation Wizard & White-Label Setup
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T02, P1-T03]
 persona: Backend Agent
 req_ref: [FR-00]
@@ -68,15 +68,15 @@ req_ref: [FR-00]
   - Walk through all 5 wizard steps in browser/preview, confirm live theme preview in step 5, confirm RTL layout and Persian error messages, confirm lock after completion.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] در حالت نصب‌نشده تمام مسیرها (جز `/install*` و `/assets/*`) به `/install` ریدایرکت شوند.
-- [ ] هر ۵ مرحله ویزارد (سلامت سیستم/دیتابیس با پشتیبانی `.env`، مدیرکل، وایت‌لیبل/لوگو، ارز، تم اولیه از بین ۵ پالت) به‌درستی کار کنند.
-- [ ] فایل `storage/config/app.php` با فرمت `<?php return [...];` و `APP_KEY` تصادفی ساخته شود و هیچ رمزعبور یا کلیدی در لاگ/HTML افشا نشود.
-- [ ] پس از نصب، ویزارد به‌صورت دائمی قفل شود (`404` روی `/install*`) و تنها با اسکریپت CLI و پرچم `ALLOW_INSTALL_RESET=true` بازنشانی گردد.
-- [ ] مسیر `/media/branding/{file}` در برابر Path Traversal و پسوندهای غیرمجاز مقاوم باشد.
-- [ ] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] در حالت نصب‌نشده تمام مسیرها (جز `/install*` و `/assets/*`) به `/install` ریدایرکت شوند.
+- [x] هر ۵ مرحله ویزارد (سلامت سیستم/دیتابیس با پشتیبانی `.env`، مدیرکل، وایت‌لیبل/لوگو، ارز، تم اولیه از بین ۵ پالت) به‌درستی کار کنند.
+- [x] فایل `storage/config/app.php` با فرمت `<?php return [...];` و `APP_KEY` تصادفی ساخته شود و هیچ رمزعبور یا کلیدی در لاگ/HTML افشا نشود.
+- [x] پس از نصب، ویزارد به‌صورت دائمی قفل شود (`404` روی `/install*`) و تنها با اسکریپت CLI و پرچم `ALLOW_INSTALL_RESET=true` بازنشانی گردد.
+- [x] مسیر `/media/branding/{file}` در برابر Path Traversal و پسوندهای غیرمجاز مقاوم باشد.
+- [x] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Repositories/SettingRepository.php`, `app/Services/SettingService.php`, `app/Services/InstallService.php`, `app/Middleware/InstallGuardMiddleware.php`, `app/Controllers/InstallController.php`, `app/Controllers/MediaController.php`, `cli/reset-install.php`, `app/Views/install/step1.php`..`step5.php`, `app/bootstrap.php`, `app/routes.php`, `assets/css/app.css` (rebuilt), `tests/Integration/InstallWizardFlowTest.php`, `tests/Security/MediaAndInstallSecurityTest.php`, updated `tests/Unit/ViewAndOfflineAssetsTest.php` and `tests/Security/CoreMiddlewareAndUploadTest.php` for installed-state routing.
+- **Test Results:** `npm run build:css` succeeded; `php -l` passed; `php tests/run.php` -> `43 passed, 0 failed, 43 total | Assertions: 407`; `cli/reset-install.php` verified to exit 1 without `ALLOW_INSTALL_RESET=true`; all 5 wizard steps rendered HTTP 200 with zero warnings and zero password leak.
+- **Notes / Risks:** `InstallService::isLocked()` checks both `installed.lock` + `app.php` and the DB `settings.app_installed` flag when config exists. SQLite driver is strictly blocked during install unless `ALLOW_SQLITE_INSTALL` is explicitly set (used only in tests/local preview).

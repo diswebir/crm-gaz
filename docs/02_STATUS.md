@@ -6,11 +6,11 @@
 
 ## خلاصه وضعیت فعلی
 
-- **فاز فعلی:** `Phase 0 — Discovery, Architecture & Phase 1 Planning` (**تکمیل‌شده — در انتظار تأیید کاربر برای شروع کدنویسی فاز ۱**)
-- **تسک فعال:** `NONE` *(تسک بعدی پس از تأیید: `P1-T01`)*
+- **فاز فعلی:** `Phase 1 — MVP` (**تکمیل‌شده — در انتظار تأیید گیت خروجی فاز ۱**)
+- **تسک فعال:** هیچ — منتظر تأیید کاربر برای تولید فایل‌های تسک فاز ۲ (`docs/tasks/phase-2-full/`)
 - **شاخه گیت (Branch):** `arena/b7893280-crm-gaz`
-- **آخرین به‌روزرسانی:** `2026-12-17`
-- **موانع (Blockers):** هیچ مانع فنی وجود ندارد؛ تنها **گیت تأیید صریح کاربر (Phase 0 Gate)** برای شروع پیاده‌سازی فاز ۱ باقی است.
+- **آخرین به‌روزرسانی:** `2026-12-18`
+- **موانع (Blockers):** هیچ مانع فنی وجود ندارد.
 - **نرخ گزارش‌دهی مصوب:** هر ۳ تا ۴ تسک اتمیک یک گزارش کوتاه فارسی.
 
 ---
@@ -19,8 +19,8 @@
 
 | فاز | وضعیت | تسک‌های تکمیل‌شده | توضیح |
 | :--- | :---: | :---: | :--- |
-| **Phase 0** — کشف، معماری و برنامه‌ریزی فاز ۱ | `AWAITING_APPROVAL` | `17 / 17` فایل سند/تسک | `00_ARCHITECTURE`, `01_DECISIONS`, `02_STATUS`, `03_ROADMAP` + ۱۳ تسک `phase-1-mvp` ساخته شدند. هیچ کد اپلیکیشنی نوشته نشده است. |
-| **Phase 1** — MVP | `NOT_STARTED` | `0 / 13` | پس از تأیید فاز ۰ از `P1-T01` شروع می‌شود. |
+| **Phase 0** — کشف، معماری و برنامه‌ریزی فاز ۱ | `DONE` | `17 / 17` فایل سند/تسک | تأییدشده توسط کاربر. |
+| **Phase 1** — MVP | `DONE` | `13 / 13` | تمام تسک‌های فاز ۱ (`P1-T01` تا `P1-T13`) تکمیل و تست شدند؛ در انتظار تأیید کاربر برای شروع فاز ۲. |
 | **Phase 2** — استقرار کامل | `PLANNED (JIT)` | — | فایل‌های تسک بلافاصله پس از تأیید فاز ۱ تولید می‌شوند. |
 | **Phase 3** — دیباگ، QA و سخت‌سازی امنیتی | `PLANNED (JIT)` | — | فایل‌های تسک بلافاصله پس از تأیید فاز ۲ تولید می‌شوند. |
 
@@ -30,24 +30,24 @@
 
 | شناسه | عنوان | وضعیت | پیش‌نیازها |
 | :--- | :--- | :---: | :--- |
-| `P1-T01` | Project Scaffolding & Core Runtime | `TODO` | — |
-| `P1-T02` | Database Layer & MVP Migrations | `TODO` | `P1-T01` |
-| `P1-T03` | UI Shell, RTL, Jalali & Theme Engine | `TODO` | `P1-T01` |
-| `P1-T04` | Installation Wizard & White-Label Setup | `TODO` | `P1-T02`, `P1-T03` |
-| `P1-T05` | Authentication, RBAC & Audit Foundation | `TODO` | `P1-T02`, `P1-T04` |
-| `P1-T06` | Staff Management, Transfer & Safe Deletion | `TODO` | `P1-T05` |
-| `P1-T07` | Products, Pricing & Concurrency-Safe Inventory | `TODO` | `P1-T05` |
-| `P1-T08` | Shipping Methods & System Settings | `TODO` | `P1-T04`, `P1-T05` |
-| `P1-T09` | Customers CRUD & Privacy-Safe Deduplication | `TODO` | `P1-T05`, `P1-T08` |
-| `P1-T10` | Customer 360° Profile & Notes | `TODO` | `P1-T09` |
-| `P1-T11` | Sales Invoices & Atomic Stock Transactions | `TODO` | `P1-T07`, `P1-T08`, `P1-T09` |
-| `P1-T12` | Invoice Printing (A4/Thermal) & RTL PDF | `TODO` | `P1-T11` |
-| `P1-T13` | MVP Dashboards, Quick Search & Phase 1 Gate | `TODO` | `P1-T06`, `P1-T10`, `P1-T11`, `P1-T12` |
+| `P1-T01` | Project Scaffolding & Core Runtime | `DONE` | — |
+| `P1-T02` | Database Layer & MVP Migrations | `DONE` | `P1-T01` |
+| `P1-T03` | UI Shell, RTL, Jalali & Theme Engine | `DONE` | `P1-T01` |
+| `P1-T04` | Installation Wizard & White-Label Setup | `DONE` | `P1-T02`, `P1-T03` |
+| `P1-T05` | Authentication, RBAC & Audit Foundation | `DONE` | `P1-T02`, `P1-T04` |
+| `P1-T06` | Staff Management, Transfer & Safe Deletion | `DONE` | `P1-T05` |
+| `P1-T07` | Products, Pricing & Concurrency-Safe Inventory | `DONE` | `P1-T05` |
+| `P1-T08` | Shipping Methods & System Settings | `DONE` | `P1-T04`, `P1-T05` |
+| `P1-T09` | Customers CRUD & Privacy-Safe Deduplication | `DONE` | `P1-T05`, `P1-T08` |
+| `P1-T10` | Customer 360° Profile & Notes | `DONE` | `P1-T09` |
+| `P1-T11` | Sales Invoices & Atomic Stock Transactions | `DONE` | `P1-T07`, `P1-T08`, `P1-T09` |
+| `P1-T12` | Invoice Printing (A4/Thermal) & RTL PDF | `DONE` | `P1-T11` |
+| `P1-T13` | MVP Dashboards, Quick Search & Phase 1 Gate | `DONE` | `P1-T06`, `P1-T10`, `P1-T11`, `P1-T12` |
 
 ---
 
 ## نقطه ازسرگیری (Resume Pointer)
 
-1. منتظر تأیید کاربر روی مستندات فاز ۰ و لیست ۱۳ تسک فاز ۱ بمانید.
-2. پس از دریافت تأیید صریح، وضعیت فاز فعلی را به `Phase 1 — MVP` تغییر دهید و **دسته اول (`P1-T01` تا `P1-T03`)** را به‌صورت اتمیک و test-first اجرا کنید.
-3. پیش از شروع `P1-T01`، در محیط sandbox وجود/دریافت runtime PHP (مانند `frankenphp` یا `static-php` از GitHub) را جهت اجرای تست‌ها و پیش‌نمایش زنده بررسی و آماده کنید (خارج از repo / در پوشه exclude‌شده تا وارد git نشود).
+1. **فاز ۱ (MVP) به‌طور کامل به پایان رسید (`13 / 13` تسک `DONE`).**
+2. فایل‌های تسک فاز ۲ (`docs/tasks/phase-2-full/`) مطابق قانون Just-in-Time هنوز ساخته **نشده‌اند**. پس از دریافت تأیید صریح کاربر، ابتدا تسک‌های فاز ۲ را مطابق `docs/03_ROADMAP.md` تولید و سپس اجرا کنید.
+4. ران‌تایم محلی PHP 8.3.33 در مسیر `/home/user/.local/bin/php` (خارج از مخزن) آماده است.

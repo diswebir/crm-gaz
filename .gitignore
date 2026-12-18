@@ -1,0 +1,31 @@
+# Runtime configuration & wizard lock (generated on installation)
+storage/config/app.php
+storage/config/installed.lock
+storage/config/*.php
+!storage/config/index.php
+
+# Runtime logs, caches, uploads, backups
+storage/logs/*.log
+storage/cache/*
+!storage/cache/.gitkeep
+!storage/cache/mpdf/
+storage/cache/mpdf/*
+!storage/cache/mpdf/.gitkeep
+!storage/cache/ratelimit/
+storage/cache/ratelimit/*
+!storage/cache/ratelimit/.gitkeep
+storage/uploads/branding/*
+!storage/uploads/branding/.gitkeep
+storage/uploads/private/*
+!storage/uploads/private/.gitkeep
+storage/backups/*
+!storage/backups/.gitkeep
+
+# Local environment & dev tooling
+.env
+.env.local
+node_modules/
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak

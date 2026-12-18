@@ -3,7 +3,7 @@ id: P1-T03
 title: UI Shell, RTL, Jalali & Theme Engine
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T01]
 persona: Frontend Agent
 req_ref: [FR-15, FR-18]
@@ -59,14 +59,14 @@ req_ref: [FR-15, FR-18]
   - Inspect rendered layout HTML in both Light/Dark and confirm `dir="rtl"`, `lang="fa"`, `assets/css/app.css`, `assets/js/alpine.min.js`, and Vazirmatn font files exist and are served with HTTP 200.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] تمام دارایی‌های فرانت‌اند (`app.css`، `alpine.min.js`، فونت `Vazirmatn`، آیکون‌ها) ۱۰۰٪ محلی و بدون هیچ CDN خارجی باشند.
-- [ ] `Jalali` تبدیل دوطرفه دقیق (شامل سال‌های کبیسه و منطقه زمانی `Asia/Tehran`) و محاسبه فارسی مدت عضویت را انجام دهد.
-- [ ] هر ۵ پالت رنگی × ۲ حالت روشن/تیره در `app.css` تعریف شده و اسکریپت ضد-پرش رنگی در `<head>` فعال باشد.
-- [ ] قالب‌های `app`، `auth`، `install` و صفحات خطای `403/404/500` به‌صورت ۱۰۰٪ فارسی و RTL آماده باشند.
-- [ ] هیچ `// TODO` یا placeholder وجود نداشته باشد و تمام تست‌های جدید و قبلی پاس شوند.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] تمام دارایی‌های فرانت‌اند (`app.css`، `alpine.min.js`، فونت `Vazirmatn`، آیکون‌ها) ۱۰۰٪ محلی و بدون هیچ CDN خارجی باشند.
+- [x] `Jalali` تبدیل دوطرفه دقیق (شامل سال‌های کبیسه و منطقه زمانی `Asia/Tehran`) و محاسبه فارسی مدت عضویت را انجام دهد.
+- [x] هر ۵ پالت رنگی × ۲ حالت روشن/تیره در `app.css` تعریف شده و اسکریپت ضد-پرش رنگی در `<head>` فعال باشد.
+- [x] قالب‌های `app`، `auth`، `install` و صفحات خطای `403/404/500` به‌صورت ۱۰۰٪ فارسی و RTL آماده باشند.
+- [x] هیچ `// TODO` یا placeholder وجود نداشته باشد و تمام تست‌های جدید و قبلی پاس شوند.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `package.json`, `package-lock.json`, `tailwind.config.js`, `.htaccess` (blocked `tailwind.config.js`), `resources/css/input.css`, `assets/css/app.css` (compiled 28KB minified), `assets/css/print.css`, `assets/js/app.js`, `assets/js/alpine.min.js` (55KB local), `assets/fonts/vazirmatn/*` (Regular/Medium/SemiBold/Bold `woff2` + Regular/Bold `ttf` + `OFL.txt`), `app/Core/Jalali.php`, `app/Core/Money.php`, `app/Core/Themes.php`, `app/Core/View.php`, `app/helpers.php`, `app/bootstrap.php`, `app/Views/layouts/*` (`app`, `auth`, `install`), `app/Views/partials/*` (`icons`, `theme_head`, `flash`, `pagination`, `sidebar`, `topbar`), `app/Views/errors/*` (`403`, `404`, `500`), `tests/Unit/JalaliTest.php`, `tests/Unit/MoneyAndThemesTest.php`, `tests/Unit/ViewAndOfflineAssetsTest.php`.
+- **Test Results:** `npm run build:css` succeeded (28KB); `php -l` passed on all PHP files; `php tests/run.php` -> `36 passed, 0 failed, 36 total | Assertions: 342`; rendering `layouts/app` and `layouts/install` verified with strict error handler (zero warnings).
+- **Notes / Risks:** `npm run build:css` must be re-run after adding new Tailwind utility classes in later tasks (`P1-T04`..`P1-T13`). `node_modules/` stays gitignored and excluded from cPanel deployment.

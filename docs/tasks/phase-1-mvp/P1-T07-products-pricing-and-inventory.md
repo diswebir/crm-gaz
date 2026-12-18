@@ -3,7 +3,7 @@ id: P1-T07
 title: Products, Pricing & Concurrency-Safe Inventory
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T05]
 persona: Backend Agent
 req_ref: [FR-01, ENH-01]
@@ -63,14 +63,14 @@ req_ref: [FR-01, ENH-01]
   - Create a Gaz product (e.g. گز لقمه‌ای ۲۸٪ پسته ۴۵۰ گرمی), verify low-stock badge triggers when `stock_qty <= low_stock_threshold`, adjust stock, verify ledger displays Jalali timestamps and Persian digits.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] CRUD محصولات با حذف نرم، SKU یکتا (در رکوردهای فعال)، قیمت‌گذاری سه‌سطحی و فیلدهای پایه گز کار کند.
-- [ ] `InventoryService` با قفل سطح ردیف (`FOR UPDATE`)، مرتب‌سازی `product_id ASC` و آپدیت شرطی `WHERE stock_qty >= ?` مانع از منفی‌شدن موجودی و Deadlock شود.
-- [ ] تمام تغییرات موجودی (اولیه، شارژ، ضایعات، اصلاح دستی، کسر/برگشت) در `inventory_movements` ثبت شوند.
-- [ ] کارشناس فروش فقط دسترسی مشاهده/جستجو داشته باشد و نتواند محصول یا قیمت/موجودی را تغییر دهد (`403`).
-- [ ] تمام تست‌های جدید (شامل تست همزمانی/اتمیک) و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] CRUD محصولات با حذف نرم، SKU یکتا (در رکوردهای فعال)، قیمت‌گذاری سه‌سطحی و فیلدهای پایه گز کار کند.
+- [x] `InventoryService` با قفل سطح ردیف (`FOR UPDATE`)، مرتب‌سازی `product_id ASC` و آپدیت شرطی `WHERE stock_qty >= ?` مانع از منفی‌شدن موجودی و Deadlock شود.
+- [x] تمام تغییرات موجودی (اولیه، شارژ، ضایعات، اصلاح دستی، کسر/برگشت) در `inventory_movements` ثبت شوند.
+- [x] کارشناس فروش فقط دسترسی مشاهده/جستجو داشته باشد و نتواند محصول یا قیمت/موجودی را تغییر دهد (`403`).
+- [x] تمام تست‌های جدید (شامل تست همزمانی/اتمیک) و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Repositories/{ProductRepository,InventoryMovementRepository}.php`, `app/Services/{InventoryService,ProductService}.php`, `app/Controllers/ProductController.php`, `app/Views/products/{index,form,show}.php`, `app/bootstrap.php`, `app/routes.php`, `app/Services/StaffService.php` (`regex` -> `alpha_dash`), `tests/Integration/ProductAndInventoryTest.php`.
+- **Test Results:** `php -l` passed on all modified/created files; `php tests/run.php` -> `56 passed, 0 failed, 56 total | Assertions: 573`.
+- **Notes / Risks:** `InventoryService` merges duplicate `product_id` lines, locks in `product_id ASC` order, and uses guarded `WHERE stock_qty >= ?` updates. Editing a product deliberately does not directly overwrite `stock_qty`; adjustments go through `adjustStock()` to preserve a complete ledger.

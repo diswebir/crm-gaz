@@ -3,7 +3,7 @@ id: P1-T05
 title: Authentication, RBAC & Audit Foundation
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T02, P1-T04]
 persona: Security Agent
 req_ref: [FR-08, ENH-05, FR-15]
@@ -55,15 +55,15 @@ req_ref: [FR-08, ENH-05, FR-15]
   - Test login page with white-label logo/name, login as Super Admin, toggle dark/light mode, refresh page and verify mode persists without flicker, logout.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] ورود با `password_verify`، Rate Limiting، CSRF و چرخش شناسه نشست کار کند و پیام خطا یکسان (ضد-Enumeration) باشد.
-- [ ] کاربر غیرفعال یا حذف‌نرم‌شده نتواند وارد شود و در صورت داشتن نشست فعال، در درخواست بعدی خارج شود.
-- [ ] تمام Policyهای `CustomerPolicy`، `InvoicePolicy` و `StaffPolicy` به‌طور کامل و مستقل از فرانت‌اند پیاده‌سازی شوند.
-- [ ] `AuditLogger` فقط‌افزودنی (append-only) باشد و فیلدهای حساس را پیش از ذخیره سانسور کند.
-- [ ] تغییر حالت روشن/تیره کاربر در دیتابیس ذخیره شده و پس از رفرش باقی بماند.
-- [ ] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] ورود با `password_verify`، Rate Limiting، CSRF و چرخش شناسه نشست کار کند و پیام خطا یکسان (ضد-Enumeration) باشد.
+- [x] کاربر غیرفعال یا حذف‌نرم‌شده نتواند وارد شود و در صورت داشتن نشست فعال، در درخواست بعدی خارج شود.
+- [x] تمام Policyهای `CustomerPolicy`، `InvoicePolicy` و `StaffPolicy` به‌طور کامل و مستقل از فرانت‌اند پیاده‌سازی شوند.
+- [x] `AuditLogger` فقط‌افزودنی (append-only) باشد و فیلدهای حساس را پیش از ذخیره سانسور کند.
+- [x] تغییر حالت روشن/تیره کاربر در دیتابیس ذخیره شده و پس از رفرش باقی بماند.
+- [x] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Repositories/{RoleRepository,UserRepository,AuditLogRepository}.php`, `app/Services/{AuditLogger,AuthService}.php`, `app/Policies/{AuthorizationService,CustomerPolicy,InvoicePolicy,StaffPolicy}.php`, `app/Middleware/{AuthMiddleware,GuestMiddleware,PermissionMiddleware}.php`, `app/Controllers/{AuthController,ProfileController}.php`, `app/Views/auth/login.php`, `app/Views/profile/index.php`, `app/bootstrap.php`, `app/routes.php`, `assets/css/app.css` (rebuilt), `tests/Unit/AuthorizationAndAuditTest.php`, `tests/Integration/AuthFlowAndThemeTest.php`.
+- **Test Results:** `npm run build:css` succeeded; `php -l` passed; `php tests/run.php` -> `48 passed, 0 failed, 48 total | Assertions: 481`.
+- **Notes / Risks:** `AuthService::attempt()` equalizes timing using a constant dummy bcrypt hash for unknown usernames, rotates session ID & CSRF token on login/logout, and re-verifies active/non-deleted status from DB per request. `AuditLogRepository` deliberately omits `update()` and `delete()`.

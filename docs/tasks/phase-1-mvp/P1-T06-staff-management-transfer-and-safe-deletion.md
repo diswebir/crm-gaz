@@ -3,7 +3,7 @@ id: P1-T06
 title: Staff Management, Transfer & Safe Deletion
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T05]
 persona: Backend Agent
 req_ref: [FR-08, ENH-05]
@@ -61,15 +61,15 @@ req_ref: [FR-08, ENH-05]
   - Create two reps, transfer a customer, open safe-delete page for a rep with customers, test split-sum validation and complete deletion.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] مدیرکل و مدیر فروش (با رعایت سلسله‌مراتب) بتوانند کارمندان را مدیریت کنند و کارشناس فروش هیچ دسترسی نداشته باشد.
-- [ ] حذف کارمند دارای مشتری بدون انتقال مسدود شود و هیچ مشتری بدون صاحب (Orphan) ایجاد نگردد.
-- [ ] انتقال تکی/گروهی و تقسیم مشتریان بین **یک یا چند** فروشنده مقصد به‌صورت اتمیک انجام شده و در `audit_logs` ثبت شود.
-- [ ] پس از انتقال مشتری یا حذف کارمند، `invoices.salesperson_id` فاکتورهای تاریخی کاملاً دست‌نخورده باقی بماند.
-- [ ] حذف/غیرفعالسازی خود کاربر یا آخرین مدیرکل فعال مسدود باشد.
-- [ ] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] مدیرکل و مدیر فروش (با رعایت سلسله‌مراتب) بتوانند کارمندان را مدیریت کنند و کارشناس فروش هیچ دسترسی نداشته باشد.
+- [x] حذف کارمند دارای مشتری بدون انتقال مسدود شود و هیچ مشتری بدون صاحب (Orphan) ایجاد نگردد.
+- [x] انتقال تکی/گروهی و تقسیم مشتریان بین **یک یا چند** فروشنده مقصد به‌صورت اتمیک انجام شده و در `audit_logs` ثبت شود.
+- [x] پس از انتقال مشتری یا حذف کارمند، `invoices.salesperson_id` فاکتورهای تاریخی کاملاً دست‌نخورده باقی بماند.
+- [x] حذف/غیرفعالسازی خود کاربر یا آخرین مدیرکل فعال مسدود باشد.
+- [x] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Services/StaffService.php`, `app/Controllers/StaffController.php`, `app/Views/staff/{index,form,delete}.php`, `app/bootstrap.php`, `app/routes.php`, `assets/css/app.css` (rebuilt), `tests/Integration/StaffManagementTest.php`.
+- **Test Results:** `npm run build:css` succeeded (`assets/css/app.css` 36K, total `assets/` 564K); `php -l` passed on all 111 PHP files; `php tests/run.php` -> `52 passed, 0 failed, 52 total | Assertions: 528`; all Batch 2 views rendered HTTP 200 with zero warnings under strict `ErrorException` handler; zero `TODO`/`FIXME` and zero external CDN references.
+- **Notes / Risks:** Both `deleteWithReassignment()` and `toggleActive(..., false)` execute customer reassignment inside `Database::writeTransaction()` with deterministic `customers.id ASC` ordering for count-based splits, explicit mapping support, and post-transfer `COUNT(*) == 0` re-check. Historical `invoices.salesperson_id` and `salesperson_name_snapshot` are never altered.

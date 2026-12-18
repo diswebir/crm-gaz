@@ -4,7 +4,7 @@
 
 ---
 
-## Phase 0 — کشف، معماری و برنامه‌ریزی فاز ۱ (`AWAITING_APPROVAL`)
+## Phase 0 — کشف، معماری و برنامه‌ریزی فاز ۱ (`DONE`)
 - تعیین استک فنی سازگار با cPanel بدون ترمینال و MySQL.
 - ثبت پاسخ‌های کاربر، ADRها و `ENH-*`های مصوب در [`01_DECISIONS.md`](./01_DECISIONS.md).
 - طراحی معماری، ERD، ماتریس RBAC و امنیت استقرار در [`00_ARCHITECTURE.md`](./00_ARCHITECTURE.md).
@@ -13,23 +13,23 @@
 
 ---
 
-## Phase 1 — MVP (حداقل‌های اجرایی قابل استفاده) (`0 / 13 DONE`)
+## Phase 1 — MVP (حداقل‌های اجرایی قابل استفاده) (`3 / 13 DONE`)
 
 هدف: تحویل یک سیستم کامل، قابل نصب روی cPanel بدون ترمینال، امن و تست‌شده برای مدیریت کارمندان، محصولات، مشتریان، پروفایل ۳۶۰ درجه، فاکتورها (با چاپ A4/حرارتی و PDF فارسی RTL) و داشبوردهای نقش‌محور.
 
-- [ ] [`P1-T01`](./tasks/phase-1-mvp/P1-T01-project-scaffolding-and-core-runtime.md) — Project Scaffolding & Core Runtime *(NFR)*
-- [ ] [`P1-T02`](./tasks/phase-1-mvp/P1-T02-database-layer-and-mvp-migrations.md) — Database Layer & MVP Migrations *(NFR)*
-- [ ] [`P1-T03`](./tasks/phase-1-mvp/P1-T03-ui-shell-rtl-jalali-and-theme-engine.md) — UI Shell, RTL, Jalali & Theme Engine *(FR-15, FR-18)*
-- [ ] [`P1-T04`](./tasks/phase-1-mvp/P1-T04-installation-wizard-and-whitelabel-setup.md) — Installation Wizard & White-Label Setup *(FR-00)*
-- [ ] [`P1-T05`](./tasks/phase-1-mvp/P1-T05-authentication-rbac-and-audit-foundation.md) — Authentication, RBAC & Audit Foundation *(FR-08, ENH-05)*
-- [ ] [`P1-T06`](./tasks/phase-1-mvp/P1-T06-staff-management-transfer-and-safe-deletion.md) — Staff Management, Transfer & Safe Deletion *(FR-08, ENH-05)*
-- [ ] [`P1-T07`](./tasks/phase-1-mvp/P1-T07-products-pricing-and-inventory.md) — Products, Pricing & Concurrency-Safe Inventory *(FR-01, ENH-01 core)*
-- [ ] [`P1-T08`](./tasks/phase-1-mvp/P1-T08-shipping-methods-and-system-settings.md) — Shipping Methods & System Settings *(FR-00, FR-15, FR-16)*
-- [ ] [`P1-T09`](./tasks/phase-1-mvp/P1-T09-customers-crud-and-privacy-safe-dedup.md) — Customers CRUD & Privacy-Safe Deduplication *(FR-02, ENH-03)*
-- [ ] [`P1-T10`](./tasks/phase-1-mvp/P1-T10-customer-360-profile-and-notes.md) — Customer 360° Profile & Notes *(FR-03)*
-- [ ] [`P1-T11`](./tasks/phase-1-mvp/P1-T11-sales-invoices-and-stock-transactions.md) — Sales Invoices & Atomic Stock Transactions *(FR-07, FR-16)*
-- [ ] [`P1-T12`](./tasks/phase-1-mvp/P1-T12-invoice-printing-a4-thermal-and-rtl-pdf.md) — Invoice Printing (A4/Thermal) & RTL PDF *(FR-07)*
-- [ ] [`P1-T13`](./tasks/phase-1-mvp/P1-T13-mvp-dashboards-basic-search-and-e2e-gate.md) — MVP Dashboards, Quick Search & Phase 1 Gate *(FR-11)*
+- [x] [`P1-T01`](./tasks/phase-1-mvp/P1-T01-project-scaffolding-and-core-runtime.md) — Project Scaffolding & Core Runtime *(NFR)*
+- [x] [`P1-T02`](./tasks/phase-1-mvp/P1-T02-database-layer-and-mvp-migrations.md) — Database Layer & MVP Migrations *(NFR)*
+- [x] [`P1-T03`](./tasks/phase-1-mvp/P1-T03-ui-shell-rtl-jalali-and-theme-engine.md) — UI Shell, RTL, Jalali & Theme Engine *(FR-15, FR-18)*
+- [x] [`P1-T04`](./tasks/phase-1-mvp/P1-T04-installation-wizard-and-whitelabel-setup.md) — Installation Wizard & White-Label Setup *(FR-00)*
+- [x] [`P1-T05`](./tasks/phase-1-mvp/P1-T05-authentication-rbac-and-audit-foundation.md) — Authentication, RBAC & Audit Foundation *(FR-08, ENH-05)*
+- [x] [`P1-T06`](./tasks/phase-1-mvp/P1-T06-staff-management-transfer-and-safe-deletion.md) — Staff Management, Transfer & Safe Deletion *(FR-08, ENH-05)*
+- [x] [`P1-T07`](./tasks/phase-1-mvp/P1-T07-products-pricing-and-inventory.md) — Products, Pricing & Concurrency-Safe Inventory *(FR-01, ENH-01 core)*
+- [x] [`P1-T08`](./tasks/phase-1-mvp/P1-T08-shipping-methods-and-system-settings.md) — Shipping Methods & System Settings *(FR-00, FR-15, FR-16)*
+- [x] [`P1-T09`](./tasks/phase-1-mvp/P1-T09-customers-crud-and-privacy-safe-dedup.md) — Customers CRUD & Privacy-Safe Deduplication *(FR-02, ENH-03)*
+- [x] [`P1-T10`](./tasks/phase-1-mvp/P1-T10-customer-360-profile-and-notes.md) — Customer 360° Profile & Notes *(FR-03)*
+- [x] [`P1-T11`](./tasks/phase-1-mvp/P1-T11-sales-invoices-and-stock-transactions.md) — Sales Invoices & Atomic Stock Transactions *(FR-07, FR-16)*
+- [x] [`P1-T12`](./tasks/phase-1-mvp/P1-T12-invoice-printing-a4-thermal-and-rtl-pdf.md) — Invoice Printing (A4/Thermal) & RTL PDF *(FR-07)*
+- [x] [`P1-T13`](./tasks/phase-1-mvp/P1-T13-mvp-dashboards-basic-search-and-e2e-gate.md) — MVP Dashboards, Quick Search & Phase 1 Gate *(FR-11)*
 
 **گیت خروجی فاز ۱:** اجرای کامل تست‌ها، پیش‌نمایش زنده، خلاصه فارسی و تأیید کاربر ← سپس تولید فایل‌های تسک فاز ۲.
 

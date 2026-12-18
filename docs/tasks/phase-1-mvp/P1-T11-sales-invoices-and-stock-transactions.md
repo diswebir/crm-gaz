@@ -3,7 +3,7 @@ id: P1-T11
 title: Sales Invoices & Atomic Stock Transactions
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T07, P1-T08, P1-T09]
 persona: Backend Agent
 req_ref: [FR-07, FR-16, ENH-05]
@@ -78,16 +78,16 @@ req_ref: [FR-07, FR-16, ENH-05]
   - Create a proforma for an individual customer (verify tax input is hidden), create a finalized invoice for an organization customer with 10% manual tax, verify stock decreases and shipping tracking code updates.
 
 ## ✅ Acceptance Criteria (معیارهای پذیرش)
-- [ ] صدور پیش‌فاکتور (بدون کسر موجودی)، فاکتور قطعی (با کسر اتمیک موجودی و شماره ترتیبی)، تبدیل پیش‌فاکتور به قطعی و ابطال (با برگشت دقیق موجودی و جلوگیری از ابطال مضاعف) کاملاً کار کنند.
-- [ ] مالیات برای مشتریان حقیقی در بک‌اند همواره ۰٪ (و ارسال مقدار غیرصفر رد) شود و برای مشتریان سازمانی به‌صورت دستی (۰–۱۰۰٪) روی `جمع کل پس از تخفیف` محاسبه گردد.
-- [ ] تمام مبالغ (جمع ردیف، جمع کل، مالیات، مبلغ نهایی) منحصراً در سمت سرور محاسبه شوند و دستکاری کلاینت بی‌اثر باشد.
-- [ ] اسنپ‌شات مشتری، فروشنده، محصول، روش ارسال و واحد پول روی فاکتور ذخیره و در برابر تغییرات بعدی مصون باشد.
-- [ ] روش ارسال، هزینه ارسال، کد رهگیری و وضعیت ارسال/پرداخت قابل ثبت و ویرایش باشد.
-- [ ] ایزولاسیون RBAC روی تمام مسیرهای فاکتور (شامل عدم امکان صدور فاکتور برای مشتری فروشنده دیگر) برقرار باشد.
-- [ ] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
-- [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
+- [x] صدور پیش‌فاکتور (بدون کسر موجودی)، فاکتور قطعی (با کسر اتمیک موجودی و شماره ترتیبی)، تبدیل پیش‌فاکتور به قطعی و ابطال (با برگشت دقیق موجودی و جلوگیری از ابطال مضاعف) کاملاً کار کنند.
+- [x] مالیات برای مشتریان حقیقی در بک‌اند همواره ۰٪ (و ارسال مقدار غیرصفر رد) شود و برای مشتریان سازمانی به‌صورت دستی (۰–۱۰۰٪) روی `جمع کل پس از تخفیف` محاسبه گردد.
+- [x] تمام مبالغ (جمع ردیف، جمع کل، مالیات، مبلغ نهایی) منحصراً در سمت سرور محاسبه شوند و دستکاری کلاینت بی‌اثر باشد.
+- [x] اسنپ‌شات مشتری، فروشنده، محصول، روش ارسال و واحد پول روی فاکتور ذخیره و در برابر تغییرات بعدی مصون باشد.
+- [x] روش ارسال، هزینه ارسال، کد رهگیری و وضعیت ارسال/پرداخت قابل ثبت و ویرایش باشد.
+- [x] ایزولاسیون RBAC روی تمام مسیرهای فاکتور (شامل عدم امکان صدور فاکتور برای مشتری فروشنده دیگر) برقرار باشد.
+- [x] تمام تست‌های جدید و قبلی پاس شوند؛ بدون `// TODO` یا placeholder.
+- [x] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روزرسانی شوند.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** `app/Repositories/InvoiceSequenceRepository.php`, `app/Repositories/InvoiceRepository.php`, `app/Services/InvoiceService.php`, `app/Controllers/InvoiceController.php`, `app/Views/invoices/{index,form,show}.php`, `app/bootstrap.php`, `app/routes.php`, `tests/Integration/InvoiceLifecycleAndSecurityTest.php`.
+- **Test Results:** `php -l` تمام ۱۰ فایل OK؛ `tests/run.php`: `65/65` پاس (`760` assertion).
+- **Notes / Risks:** شماره‌گذاری با `insertIgnoreKeyword()` و `forUpdateClause()` داخل `writeTransaction()` انجام می‌شود؛ در صورت کمبود موجودی کل تراکنش (شامل شماره فاکتور و اقلام) Rollback می‌شود.
