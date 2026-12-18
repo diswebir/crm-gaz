@@ -1,0 +1,27 @@
+-- 0003_customers.sql
+CREATE TABLE customers (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  type ENUM('individual','organization') NOT NULL DEFAULT 'individual',
+  full_name VARCHAR(200) NOT NULL,
+  national_id VARCHAR(20) NULL,
+  phone VARCHAR(20) NOT NULL,
+  phone2 VARCHAR(20) NULL,
+  city VARCHAR(80) NULL,
+  address VARCHAR(255) NULL,
+  channel ENUM('in_person','online','b2b') NOT NULL DEFAULT 'in_person',
+  birth_date DATE NULL,
+  assigned_to INT UNSIGNED NULL,
+  created_by INT UNSIGNED NOT NULL,
+  shipping_pref VARCHAR(100) NULL,
+  notes VARCHAR(500) NULL,
+  deleted_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  INDEX idx_cust_phone (phone),
+  INDEX idx_cust_national (national_id),
+  INDEX idx_cust_assigned (assigned_to),
+  INDEX idx_cust_channel (channel),
+  INDEX idx_cust_city (city),
+  CONSTRAINT fk_cust_assigned FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_cust_created_by FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,167 @@
+<?php
+/** @var array $customers */
+/** @var array $products */
+/** @var array $shipping */
+/** @var int $preselected */
+/** @var string $taxDefault */
+/** @var array $channelLabels */
+use App\Core\Csrf;
+?>
+<div class="page-head">
+  <h1>فاکتور جدید</h1>
+  <div class="actions"><a class="btn btn-ghost" href="<?= e(url('/sales/invoices')) ?>">بازگشت</a></div>
+</div>
+
+<?php if (!$customers): ?>
+  <div class="card"><p class="muted">هنوز مشتری‌ای ثبت نشده است؛ برای صدور فاکتور ابتدا مشتری را ثبت کنید.</p><a class="btn btn-primary" href="<?= e(url('/customers/create')) ?>">+ ثبت مشتری</a></div>
+<?php else: ?>
+<form method="post" action="<?= e(url('/sales/invoices')) ?>" id="invoice-form">
+  <?= Csrf::field() ?>
+  <div class="dashboard-columns">
+    <div>
+      <div class="card" style="margin-bottom:var(--space-4)">
+        <h2 class="card-title">مشتری و کانال</h2>
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="customer_id">انتخاب مشتری</label>
+            <select class="input" name="customer_id" id="customer_id" required>
+              <option value="">— انتخاب کنید —</option>
+              <?php foreach ($customers as $c): ?>
+                <option value="<?= (int)$c['id'] ?>" <?= (int)$preselected === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['full_name']) ?> — <?= e($c['phone']) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <span class="hint">مشتریِ جدید را از صفحهٔ «مشتریان» با دکمهٔ «+ مشتری جدید» یا «افزودن سریع» بسازید.</span>
+          </div>
+          <div class="field">
+            <label for="channel">کانال فروش</label>
+            <select class="input" name="channel" id="channel">
+              <?php foreach ($channelLabels as $key => $label): ?><option value="<?= e($key) ?>"><?= e($label) ?></option><?php endforeach; ?>
+            </select>
+          </div>
+          <div class="field">
+            <label for="payment_status">وضعیت پرداخت</label>
+            <select class="input" name="payment_status" id="payment_status">
+              <option value="paid">پرداخت‌شده (نقدی)</option>
+              <option value="partial">بخشی پرداخت شده</option>
+              <option value="unpaid">پرداخت‌نشده (نسیه)</option>
+            </select>
+          </div>
+          <div class="field" id="paid-amount-wrap" style="display:none">
+            <label for="paid_amount">مبلغ پرداخت‌شده</label>
+            <input class="input" name="paid_amount" id="paid_amount" inputmode="numeric" value="0" dir="ltr" style="text-align:left">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:var(--space-2)">
+          <h2 class="card-title" style="margin:0">اقلام فاکتور</h2>
+          <button type="button" class="btn btn-ghost btn-sm" id="add-item-row">+ افزودن قلم</button>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="items-table">
+            <thead><tr><th>محصول</th><th>قیمت‌گذاری</th><th>تعداد</th><th>بهای واحد</th><th>تخفیف (تومان)</th><th>مبلغ کل</th><th></th></tr></thead>
+            <tbody>
+              <tr>
+                <td>
+                  <select class="input product-select" name="items[0][product_id]" required>
+                    <option value="">— انتخاب محصول —</option>
+                    <?php foreach ($products as $p): ?>
+                      <option value="<?= (int)$p['id'] ?>" data-price-retail="<?= (int)$p['base_price'] ?>" data-price-online="<?= (int)$p['price_online'] ?>" data-price-wholesale="<?= (int)$p['price_wholesale'] ?>"><?= e($p['name']) ?> (موجودی: <?= fa_digits($p['stock']) ?>)</option>
+                    <?php endforeach; ?>
+                  </select>
+                </td>
+                <td>
+                  <select class="input tier-select" name="items[0][tier]">
+                    <option value="retail">خرده حضوری</option>
+                    <option value="online">اینترنتی</option>
+                    <option value="wholesale">سازمانی / عمده</option>
+                  </select>
+                </td>
+                <td><input class="input qty-input" name="items[0][qty]" type="number" min="1" value="1" required dir="ltr" style="text-align:left;width:80px"></td>
+                <td class="unit-price-view muted" dir="ltr">۰ تومان</td>
+                <td><input class="input line-discount-input" name="items[0][line_discount]" inputmode="numeric" value="0" dir="ltr" style="text-align:left;width:110px"></td>
+                <td class="line-total nowrap">۰ تومان</td>
+                <td><button type="button" class="btn btn-ghost btn-sm remove-row" title="حذف قلم">✕</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:var(--space-4)">
+        <h2 class="card-title">یادداشت فاکتور</h2>
+        <textarea class="input" name="note" rows="2" maxlength="500" placeholder="مثال: بسته‌بندی ویژه هدیه / تحویل تا شنبه"></textarea>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:var(--space-4)">
+        <h2 class="card-title">جمع‌بندی</h2>
+        <div class="form-grid" style="grid-template-columns:1fr">
+          <div class="field">
+            <label for="discount_type">تخفیف کل فاکتور</label>
+            <div style="display:flex;gap:8px">
+              <select class="input" name="discount_type" id="discount_type" style="width:110px">
+                <option value="">بدون تخفیف</option>
+                <option value="percent">درصدی</option>
+                <option value="amount">مبلغی</option>
+              </select>
+              <input class="input" name="discount_value" id="discount_value" inputmode="decimal" value="0" dir="ltr" style="text-align:left">
+            </div>
+          </div>
+          <div class="field">
+            <label for="shipping_method_id">روش ارسال</label>
+            <select class="input" name="shipping_method_id" id="shipping_method_id">
+              <option value="" data-fee="0">بدون ارسال (تحویل حضوری)</option>
+              <?php foreach ($shipping as $s): ?><option value="<?= (int)$s['id'] ?>" data-fee="<?= (int)$s['fee'] ?>"><?= e($s['name']) ?><?= (int)$s['fee'] > 0 ? ' — ' . fa_money((int)$s['fee']) : '' ?></option><?php endforeach; ?>
+            </select>
+          </div>
+          <div class="field">
+            <label for="shipping_cost">هزینه ارسال (تومان)</label>
+            <input class="input" name="shipping_cost" id="shipping_cost" inputmode="numeric" value="0" dir="ltr" style="text-align:left">
+          </div>
+          <div class="field">
+            <label for="tax_rate">درصد مالیات ارزش افزوده (VAT) <span class="muted small">— سازمانی با تصمیم شما</span></label>
+            <input class="input" name="tax_rate" id="tax_rate" inputmode="decimal" value="<?= e($taxDefault) ?>" dir="ltr" style="text-align:left">
+            <span class="hint">برای فروش سازمانی می‌توانید این درصد را برای این فاکتور تغییر دهید؛ پیش‌فرض از تنظیمات می‌آید.</span>
+          </div>
+        </div>
+        <dl style="margin:var(--space-3) 0 0">
+          <div class="totals-row"><dt>جمع اقلام</dt><dd id="total-subtotal">۰ تومان</dd></div>
+          <div class="totals-row"><dt>تخفیف</dt><dd id="total-discount">۰ تومان</dd></div>
+          <div class="totals-row"><dt>مالیات</dt><dd id="total-tax">۰ تومان</dd></div>
+          <div class="totals-row grand"><dt>مبلغ قابل پرداخت</dt><dd id="total-grand">۰ تومان</dd></div>
+        </dl>
+        <button class="btn btn-primary btn-block" type="submit" style="margin-top:var(--space-3)">✓ ثبت و صدور فاکتور</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<template id="item-row-template">
+  <tr>
+    <td>
+      <select class="input product-select" name="items[__INDEX__][product_id]" required>
+        <option value="">— انتخاب محصول —</option>
+        <?php foreach ($products as $p): ?>
+          <option value="<?= (int)$p['id'] ?>" data-price-retail="<?= (int)$p['base_price'] ?>" data-price-online="<?= (int)$p['price_online'] ?>" data-price-wholesale="<?= (int)$p['price_wholesale'] ?>"><?= e($p['name']) ?> (موجودی: <?= fa_digits($p['stock']) ?>)</option>
+        <?php endforeach; ?>
+      </select>
+    </td>
+    <td>
+      <select class="input tier-select" name="items[__INDEX__][tier]">
+        <option value="retail">خرده حضوری</option>
+        <option value="online">اینترنتی</option>
+        <option value="wholesale">سازمانی / عمده</option>
+      </select>
+    </td>
+    <td><input class="input qty-input" name="items[__INDEX__][qty]" type="number" min="1" value="1" required dir="ltr" style="text-align:left;width:80px"></td>
+    <td class="unit-price-view muted" dir="ltr">۰ تومان</td>
+    <td><input class="input line-discount-input" name="items[__INDEX__][line_discount]" inputmode="numeric" value="0" dir="ltr" style="text-align:left;width:110px"></td>
+    <td class="line-total nowrap">۰ تومان</td>
+    <td><button type="button" class="btn btn-ghost btn-sm remove-row" title="حذف قلم">✕</button></td>
+  </tr>
+</template>
+<script src="<?= e(asset('js/invoice.js')) ?>" defer></script>
+<?php endif; ?>
