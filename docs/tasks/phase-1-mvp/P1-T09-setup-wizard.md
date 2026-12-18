@@ -3,7 +3,7 @@ id: P1-T09
 title: Installation Wizard (FR-00) — Health Check, Super Admin, White-Label, Currency, Theme, Lock
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T03, P1-T04, P1-T05, P1-T06, P1-T07, P1-T08]
 persona: Backend Agent
 req_ref: [FR-00]
@@ -41,6 +41,6 @@ req_ref: [FR-00]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Modules/Setup/SetupController.php (5 steps + health checks) · resources/views/setup/* · App::isInstalled() gating + storage/installed.lock
+- **Test Results:** HTTP smoke (seeded state): /login → 200; wizard locked post-install (403) unless CRM_SETUP_RESET; integration covers seeded wizard_completed=1 path.
+- **Notes / Risks:** Step 1 blocks on unwritable storage/uploads/logs and missing pdo_mysql; logos validated as raster images ≤512KB (SVG rejected).

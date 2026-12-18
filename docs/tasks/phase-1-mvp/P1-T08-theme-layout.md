@@ -3,7 +3,7 @@ id: P1-T08
 title: Theme Engine — 5 Palettes × Light/Dark, Vazirmatn, RTL Layout Shell
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T01]
 persona: Frontend Agent
 req_ref: [FR-15, FR-18]
@@ -37,6 +37,6 @@ req_ref: [FR-15, FR-18]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** resources/views/layouts/{app,auth,setup,print}.php · resources/css/app.css (5 palettes × light/dark, CSS vars) · resources/js/{app,boot}.js · fonts/Vazirmatn (self-hosted) · app/Support/SvgChart.php
+- **Test Results:** Render smoke green on all 31 views incl. all layout variants; print views render RTL with Vazirmatn; no external font requests.
+- **Notes / Risks:** CSP: default-src 'self' (+inline styles limited); fonts self-hosted subset 400/500/700.

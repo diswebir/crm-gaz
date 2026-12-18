@@ -3,7 +3,7 @@ id: P1-T03
 title: Database Foundation — PDO Singleton + Web-based Migration Runner
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T02]
 persona: Backend Agent
 req_ref: [NFR]
@@ -37,6 +37,6 @@ req_ref: [NFR]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Core/Database.php (tx + inTransaction guard) · app/Support/Migrator.php (splitStatements/applyFile/ensureTable) · database/migrate.php (prints cause, emits ::error:: on CI)
+- **Test Results:** CI migrate step green on MySQL 8 (6 migrations). Rollback path exercised indirectly by integration oversell case.
+- **Notes / Risks:** MySQL DDL implicitly commits → naive beginTransaction/commit throws 'no active transaction'; fixed by guarding commit() with inTransaction().

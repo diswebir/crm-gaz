@@ -3,7 +3,7 @@ id: P1-T10
 title: Products CRUD — Multi-Tier Pricing & Gaz-Specific Attributes (ENH-01 core)
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T04, P1-T06]
 persona: Backend Agent
 req_ref: [FR-01, ENH-01]
@@ -35,6 +35,6 @@ req_ref: [FR-01, ENH-01]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Modules/Catalog/ProductController.php · resources/views/products/* (list/form with Jalali dates, tiered prices, batch/expiry)
+- **Test Results:** HTTP smoke creates invoice against seeded CI-DEMO-1 (retail tier); render products/index + form OK; php -l clean.
+- **Notes / Risks:** Seed: CI-DEMO-1 (stock 100) for CI; real catalog via UI. Images: PNG/JPEG/WEBP only, random names, PHP-off in uploads/.

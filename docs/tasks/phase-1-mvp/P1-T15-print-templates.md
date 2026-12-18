@@ -3,7 +3,7 @@ id: P1-T15
 title: Printable RTL Persian Invoices — A4 Formal + 80mm Thermal, White-Labeled
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T14]
 persona: Frontend Agent
 req_ref: [FR-07]
@@ -37,6 +37,6 @@ req_ref: [FR-07]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** resources/views/invoices/print-a4.php · print-thermal.php (80mm) · layouts/print.php (@page print CSS) · resources/js/print.js
+- **Test Results:** HTTP smoke: /sales/invoices/{id}/print contains «مبلغ قابل پرداخت»; render fixtures OK for both layouts.
+- **Notes / Risks:** PDF = browser print → Save as PDF (ADR-002); no PDF dependency; thermal = narrow @page 80mm with compact rows.

@@ -3,7 +3,7 @@ id: P1-T13
 title: 360° Customer Profile — Core Identity, LTV, Jalali Birthdate, Interactions
 phase: 1
 priority: Medium
-status: TODO
+status: DONE
 dependencies: [P1-T12, P1-T14]
 persona: Frontend Agent
 req_ref: [FR-03, ENH-08]
@@ -36,6 +36,6 @@ req_ref: [FR-03, ENH-08]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** resources/views/customers/show.php (LTV, last purchase, interactions timeline w/ due dates) · customer_interactions writes (ENH-08)
+- **Test Results:** Render customers/show fixture OK (invoices, interactions, birthInfo); HTTP smoke touches customer via invoice flow only.
+- **Notes / Risks:** LTV = SUM of active invoices (cancelled excluded); membership duration via Jalali::membershipDuration; birthday/age via Jalali::birthInfo.

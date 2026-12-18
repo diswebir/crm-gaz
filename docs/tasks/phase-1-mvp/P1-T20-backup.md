@@ -3,7 +3,7 @@ id: P1-T20
 title: Admin-Triggered SQL Backup Download + Restore Guide (ENH-06, No-Terminal Edition)
 phase: 1
 priority: Medium
-status: TODO
+status: DONE
 dependencies: [P1-T03]
 persona: DevOps Agent
 req_ref: [ENH-06]
@@ -35,6 +35,6 @@ req_ref: [ENH-06]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Support/SqlDumper.php (SHOW CREATE TABLE, PDO::quote, 200-row INSERT chunks) · app/Modules/Backup/BackupController.php (super_admin + audit backup.download) · resources/views/backup/index.php
+- **Test Results:** render backup/index OK. NOTE: dump round-trip (import into empty DB) is NOT exercised in CI — verify manually per docs/DELIVERY-PHASE-1.md checklist.
+- **Notes / Risks:** Download increments audit_logs; filename crm-gaz-backup-YYYY-MM-DD-HHMM.sql; restore path documented in README + backup page (phpMyAdmin).

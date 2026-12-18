@@ -3,7 +3,7 @@ id: P1-T19
 title: Audit Log Viewer — Immutable, Admin-Only, Filterable (Completes ENH-05)
 phase: 1
 priority: Medium
-status: TODO
+status: DONE
 dependencies: [P1-T06]
 persona: Security Agent
 req_ref: [ENH-05]
@@ -33,6 +33,6 @@ req_ref: [ENH-05]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Modules/Audit/AuditController.php (filters: date/user/action) · app/Support/AuditActions.php (labels, + report.export) · resources/views/audit/index.php
+- **Test Results:** Integration: audit row persisted (test.integration); render audit/index OK; RBAC audit.view (manager/super_admin).
+- **Notes / Risks:** audit_logs is append-only from the app; no UPDATE/DELETE paths exposed; IP captured via Request::ip().

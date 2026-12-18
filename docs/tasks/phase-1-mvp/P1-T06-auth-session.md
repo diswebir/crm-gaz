@@ -3,7 +3,7 @@ id: P1-T06
 title: Authentication & Session Security — Login, CSRF, Rate Limiting, Audit Hook
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T03, P1-T05]
 persona: Security Agent
 req_ref: [FR-08, ENH-05]
@@ -38,6 +38,6 @@ req_ref: [FR-08, ENH-05]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Core/{Auth,Session,Csrf}.php · app/Modules/Auth/AuthController.php · resources/views/auth/*
+- **Test Results:** HTTP smoke: bad password handled (200/302, no 500); correct login → 302; CSRF token present on forms and enforced globally (403 otherwise); render login OK.
+- **Notes / Risks:** Auth::login() nulls the static user cache — raw $_SESSION injection in tests left a stale cache; integration test now uses Auth::login(). Rate limiting: IP+username lock files in storage/logs (file-based, no DB needed).

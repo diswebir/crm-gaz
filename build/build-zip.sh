@@ -39,12 +39,14 @@ with zipfile.ZipFile(sys.argv[1]) as zf:
     missing = [r for r in required if r not in names]
     bad = []
     for n in names:
+        if n.endswith('/'):
+            continue  # directory placeholder entries from git archive are fine
         for f in forbidden_substrings:
             if f in n:
                 bad.append(n)
                 break
         else:
-            # no user content may leak: storage/ and uploads/ entries must be placeholders
+            # no user content may leak: storage/ and uploads/ files must be placeholders
             if ('/storage/' in n or '/uploads/' in n) and not n.endswith(allowed_placeholders):
                 bad.append(n)
     if missing:

@@ -3,7 +3,7 @@ id: P1-T16
 title: Shipping Methods Management (FR-16) + Delivery Status & Tracking
 phase: 1
 priority: Medium
-status: TODO
+status: DONE
 dependencies: [P1-T14]
 persona: Backend Agent
 req_ref: [FR-16]
@@ -34,6 +34,6 @@ req_ref: [FR-16]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Modules/Sales/ShippingController.php · migration 0005 (shipping_methods seed ×5) · fields: shipping_cost, tracking_code, delivery_status (pending/shipped/delivered/returned)
+- **Test Results:** Render shipping/index OK; HTTP smoke posts invoice with shipping_cost=0; delivery/payment status transitions exercised in fixtures.
+- **Notes / Risks:** shipping_method_id nullable → free-form cost allowed; fee editable per method; sort_order controls dropdown order.

@@ -3,7 +3,7 @@ id: P1-T18
 title: Minimal Dashboards — Admin & Salesperson KPIs, Quick-Action Widgets, SVG Charts
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T11, P1-T14]
 persona: Frontend Agent
 req_ref: [FR-11, FR-09]
@@ -36,6 +36,6 @@ req_ref: [FR-11, FR-09]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Modules/Dashboard/DashboardController.php · resources/views/dashboard/index.php · app/Support/SvgChart.php · **FR-09 base added:** /reports (KPIs, daily trend, channel split, top products, leaderboard) + CSV export + nav entry
+- **Test Results:** Render dashboard + reports OK (31/31); HTTP smoke: GET /dashboard contains داشبورد; CSV export smoke via render fixtures; php -l clean.
+- **Notes / Risks:** KPI scope for sales_rep = own data only; FR-09 full analytics/AI in phase 2 per ROADMAP; charts are dependency-free SVG.

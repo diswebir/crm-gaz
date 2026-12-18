@@ -3,7 +3,7 @@ id: P1-T07
 title: Granular RBAC + Staff Management + Safe Customer Transfer & Deletion
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T04, P1-T06]
 persona: Security Agent
 req_ref: [FR-08, ENH-05]
@@ -37,6 +37,6 @@ req_ref: [FR-08, ENH-05]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Core/{Rbac,Scope}.php · app/Modules/Staff/StaffController.php · resources/views/staff/* (index/form/reassign/transfer)
+- **Test Results:** Integration: sales_rep ⇒ settings.manage = false; super_admin ⇒ true. Scope filters (Scope::customer/invoice) applied on all rep queries (search, dashboard, reports, lists, export).
+- **Notes / Risks:** Safe staff delete: blocked unless customers are reassigned (transfer flow); historical invoice salesperson_id preserved (FK RESTRICT).

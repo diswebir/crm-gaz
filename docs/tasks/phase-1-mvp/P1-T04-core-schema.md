@@ -3,7 +3,7 @@ id: P1-T04
 title: Core Schema v1 — Tables, Indexes, Seed Roles & Permissions
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T03]
 persona: Backend Agent
 req_ref: [FR-08]
@@ -43,6 +43,6 @@ Migrations:
 - [ ] صفر `// TODO`/placeholder؛ `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** database/migrations/0001_core.sql (settings/roles/permissions/users) · 0002_seed_roles.sql (3 roles × permission matrix, base settings)
+- **Test Results:** Integration asserts: 6 schema versions applied; roles seeded; permissions ≥ 20; super_admin ⇒ settings.manage = 1 (query backticks `p`.`key`).
+- **Notes / Risks:** KEY is a reserved word in MySQL 8 — all `key` identifiers backticked (migrations + Rbac + tests).

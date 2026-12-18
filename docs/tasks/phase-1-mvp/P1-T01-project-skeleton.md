@@ -3,7 +3,7 @@ id: P1-T01
 title: Project Skeleton — Config, Autoloader, Router, Front Controller, .htaccess Security
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: []
 persona: DevOps Agent
 req_ref: [NFR]
@@ -37,6 +37,6 @@ req_ref: [NFR]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** index.php · app/Core/{App,Router,Config,Request,Response,Session,Csrf,Auth,Database,Rbac,Scope,View,autoload}.php · .htaccess (incl. resources/views deny) · .gitignore · config/config.sample.php
+- **Test Results:** CI syntax job green (php -l on all 81 PHP files); php-parser strict pass 81/81; render smoke 31/31 (php-wasm).
+- **Notes / Risks:** Front-controller only; direct access to app/config/storage/database/tests/build/resources/views returns 403. Error pages never leak stack traces in prod (APP_DEBUG=false).

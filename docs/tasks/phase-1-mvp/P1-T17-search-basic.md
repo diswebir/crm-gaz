@@ -3,7 +3,7 @@ id: P1-T17
 title: Basic Global Search (Ctrl+K) + Scoped Filters
 phase: 1
 priority: Medium
-status: TODO
+status: DONE
 dependencies: [P1-T12, P1-T14]
 persona: Frontend Agent
 req_ref: [FR-04]
@@ -36,6 +36,6 @@ req_ref: [FR-04]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Modules/Search/SearchController.php (scoped suggest JSON + search page) · resources/views/search/page.php · Ctrl+K hook in resources/js/app.js
+- **Test Results:** HTTP smoke: /search/suggest?q=%DA%A9%D8%B2 (گز) ⇒ JSON has "results"; search page renders; fa/en digit normalization verified in fixtures.
+- **Notes / Risks:** Scope-enforced for sales_rep (own customers/invoices only); minimum 2 chars; LIKE queries with prepared params.

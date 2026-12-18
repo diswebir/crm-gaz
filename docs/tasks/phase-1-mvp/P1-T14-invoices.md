@@ -3,7 +3,7 @@ id: P1-T14
 title: Sales Invoices — Line Items, Discounts, Manual Tax %, Atomic Numbering, Stock Deduction
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T07, P1-T11, P1-T12]
 persona: Backend Agent
 req_ref: [FR-07]
@@ -39,6 +39,6 @@ req_ref: [FR-07]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Modules/Sales/InvoiceController.php (atomic counter invoice_counters+LAST_INSERT_ID, multi-tier lines, manual tax, paid_amount) · resources/views/invoices/*
+- **Test Results:** HTTP smoke: create → 302 → /sales/invoices/{id} shows INV-1404-… → print OK → stock 98. Integration: counter seq2=seq1+1 under atomic increment; failed tx leaves stock unchanged.
+- **Notes / Risks:** ADR-007 corrected to 4-digit Jalali year (docs updated). Numbering is per-Jalali-year, tx-scoped; UNIQUE + retry on invoices.number.

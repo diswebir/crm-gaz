@@ -3,7 +3,7 @@ id: P1-T11
 title: Concurrency-Safe Inventory — Row Locking, Stock Movements Ledger, Low-Stock Alerts
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T10]
 persona: Backend Agent
 req_ref: [FR-01]
@@ -37,6 +37,6 @@ req_ref: [FR-01]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Modules/Catalog/StockService.php (SELECT…FOR UPDATE, ledger stock_movements, InsufficientStockException) · integration coverage
+- **Test Results:** Integration: deduct 10→6 OK; oversell → InsufficientStockException (stock unchanged); HTTP smoke: invoice of 2 ⇒ stock 98; ledger type=sale written.
+- **Notes / Risks:** Deduction must run inside Database::tx; cancel path restocks with type=cancel_restock.

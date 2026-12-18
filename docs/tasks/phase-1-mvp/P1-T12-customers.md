@@ -3,7 +3,7 @@ id: P1-T12
 title: Customers CRUD — Channel Tagging & Privacy-Safe Duplicate Detection (ENH-03)
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T06, P1-T07]
 persona: Backend Agent
 req_ref: [FR-02]
@@ -37,6 +37,6 @@ req_ref: [FR-02]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Modules/Customers/CustomerController.php (CRUD, duplicate phone/national_id detection, channel tags) · resources/views/customers/*
+- **Test Results:** Render customers/index+form+show OK; HTTP smoke posts invoice for seeded customer 09120000001; duplicate-check smoke exercised via form fixtures.
+- **Notes / Risks:** Duplicate detection never leaks other reps' customers (results scoped via Scope::customer for sales_rep).

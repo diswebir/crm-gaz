@@ -3,7 +3,7 @@ id: P1-T02
 title: Minimal Test Runner + GitHub Actions CI (PHP 8.2 + MySQL 8)
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T01]
 persona: DevOps Agent
 req_ref: [NFR]
@@ -34,6 +34,6 @@ req_ref: [NFR]
 - [ ] صفر `// TODO`/placeholder؛ `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** tests/render.php (31 views, notices→exceptions) · tests/integration.php (CI MySQL 8) · tests/seed.php · tests/serve.php · tests/http.sh · .github/workflows/ci.yml · config/config.ci.php (throwaway CI creds)
+- **Test Results:** CI green end-to-end on this branch: migrations → integration → render → seed → HTTP smoke (login → dashboard → invoice → stock 98). Local: php-wasm render 31/31; php-parser 81/81.
+- **Notes / Risks:** php-wasm lacks pdo_mysql — integration/HTTP verified only in CI; php-wasm SAPI=embed (gates removed). Logs unreachable from dev shell (blob storage blocked) — failures read via ::error:: annotations.

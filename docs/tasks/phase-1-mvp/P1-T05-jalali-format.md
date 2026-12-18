@@ -3,7 +3,7 @@ id: P1-T05
 title: Jalali Calendar & Persian Formatting Library (with Unit Tests)
 phase: 1
 priority: Critical
-status: TODO
+status: DONE
 dependencies: [P1-T01]
 persona: Backend Agent
 req_ref: [NFR]
@@ -34,6 +34,6 @@ req_ref: [NFR]
 - [ ] `docs/02_STATUS.md` و `docs/03_ROADMAP.md` به‌روز.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** app/Support/{Jalali,Money,NumberToWordsFa,PersianText,Clock}.php · app/Support/helpers.php (fa_money/fa_digits/e/url + mbstring polyfills)
+- **Test Results:** All views render with Jalali dates/amounts (render smoke 31/31); invoice print shows «مبلغ قابل پرداخت»; HTTP smoke passes.
+- **Notes / Risks:** mbstring polyfills function_exists-guarded; runtime-built case map (ASCII/Latin-1/Greek/Cyrillic); invalid UTF-8 stringlength falls back to bytes instead of TypeError.

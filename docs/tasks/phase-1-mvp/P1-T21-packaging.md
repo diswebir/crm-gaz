@@ -3,7 +3,7 @@ id: P1-T21
 title: Final Packaging — crm-gaz.zip for cPanel + Persian Install Guide + Delivery Checklist
 phase: 1
 priority: High
-status: TODO
+status: DONE
 dependencies: [P1-T01, P1-T02, P1-T03, P1-T04, P1-T05, P1-T06, P1-T07, P1-T08, P1-T09, P1-T10, P1-T11, P1-T12, P1-T13, P1-T14, P1-T15, P1-T16, P1-T17, P1-T18, P1-T19, P1-T20]
 persona: DevOps Agent
 req_ref: [NFR]
@@ -34,6 +34,6 @@ req_ref: [NFR]
 - [ ] صفر `// TODO`/placeholder باقی‌مانده.
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
-- **Files Created/Modified:**
-- **Test Results:**
-- **Notes / Risks:**
+- **Files Created/Modified:** build/build-zip.sh (git archive HEAD + verify) · README.md (Persian install guide) · docs/DELIVERY-PHASE-1.md (manual real-host checklist + known caveats) · dist/crm-gaz.zip (149 files, 421K, gitignored)
+- **Test Results:** Zip build verified locally: all required files present; forbidden content absent; CI green on this branch (all jobs).
+- **Notes / Risks:** ZIP never contains config.php/tests/docs/.git; cPanel install is a manual owner step (checklist provided); cron backups are phase 2.
