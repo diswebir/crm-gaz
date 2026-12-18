@@ -22,7 +22,14 @@ for i in $(seq 1 40); do
   sleep 0.25
 done
 
-fail() { echo "SMOKE FAIL: $*" >&2; tail -20 /tmp/php-server.log >&2; exit 1; }
+fail() {
+  echo "SMOKE FAIL: $*" >&2
+  if [ "${GITHUB_ACTIONS:-}" = "true" ]; then
+    echo "::error::SMOKE FAIL: $* | server: $(tail -5 /tmp/php-server.log | tr '\n' ' ' | cut -c1-600)"
+  fi
+  tail -20 /tmp/php-server.log >&2
+  exit 1
+}
 
 # 1. Login page renders
 curl -sc "$JAR" -s "$BASE/login" -o /tmp/login.html || fail "GET /login"
