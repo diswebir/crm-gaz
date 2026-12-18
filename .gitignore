@@ -8,6 +8,7 @@ storage/uploads/*
 storage/backups/*
 storage/cache/*
 !storage/**/.gitkeep
+!storage/uploads/.htaccess
 
 # Build artifacts
 dist/
@@ -23,4 +24,6 @@ Thumbs.db
 # Public uploads (user content; keep folder + rules, not files)
 uploads/*
 !uploads/.htaccess
+!uploads/brand/
+!uploads/products/
 !uploads/**/.gitkeep

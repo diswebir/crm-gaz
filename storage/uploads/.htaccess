@@ -1,0 +1,5 @@
+# Uploaded files must never execute as PHP
+php_flag engine off
+Options -Indexes
+RemoveHandler .php .phtml .phar
+AddType text/plain .php .phtml .phar
