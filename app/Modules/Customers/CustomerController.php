@@ -12,6 +12,7 @@ use App\Core\View;
 use App\Support\Audit;
 use App\Support\Clock;
 use App\Support\Jalali;
+use App\Support\Money;
 use App\Support\PersianText;
 
 final class CustomerController
@@ -145,9 +146,10 @@ final class CustomerController
             Audit::log('customer.duplicate_override', 'customer', null, ['match_id_hash' => hash('sha256', (string)$duplicate['id'])]);
         }
         $id = Database::insert(
-            'INSERT INTO customers (type, full_name, national_id, phone, phone2, city, address, channel, birth_date, assigned_to, created_by, shipping_pref, notes, created_at, updated_at)
-             VALUES (\'individual\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO customers (type, full_name, national_id, phone, phone2, city, address, channel, birth_date, assigned_to, created_by, shipping_pref, notes, economic_code, registration_no, org_email, contact_persons, credit_limit, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [
+                $data['type'],
                 $data['full_name'],
                 $data['national_id'] ?: null,
                 $data['phone'],
@@ -160,14 +162,51 @@ final class CustomerController
                 (int)$user['id'],
                 $data['shipping_pref'] ?: null,
                 $data['notes'] ?: null,
+                $data['economic_code'],
+                $data['registration_no'],
+                $data['org_email'],
+                $data['contact_persons'],
+                $data['credit_limit'],
                 Clock::nowUtcString(),
                 Clock::nowUtcString(),
             ]
         );
-        Audit::log('customer.create', 'customer', $id, ['channel' => $data['channel']]);
+        Audit::log('customer.create', 'customer', $id, ['channel' => $data['channel'], 'type' => $data['type']]);
         Session::clearOld();
         Session::flash('success', 'مشتری با موفقیت ثبت شد.');
         redirect('/customers/' . $id);
+    }
+
+    /**
+     * Merge parallel contact-person arrays from the org fieldset.
+     * @return array<int,array{name:string,role:string,phone:string}>
+     */
+    private function parseContactPersons(array $names, array $roles, array $phones): array
+    {
+        $out = [];
+        foreach ($names as $i => $rawName) {
+            $name = trim((string)$rawName);
+            if ($name === '') {
+                continue;
+            }
+            $role = trim((string)($roles[$i] ?? ''));
+            $phone = trim(PersianText::toEn((string)($phones[$i] ?? '')));
+            $out[] = ['name' => mb_substr($name, 0, 120), 'role' => mb_substr($role, 0, 80), 'phone' => mb_substr($phone, 0, 20)];
+            if (count($out) >= 10) {
+                break;
+            }
+        }
+        return $out;
+    }
+
+    /** @return array<int,array{name:string,role:string,phone:string}> */
+    public static function decodeContactPersons(?string $json): array
+    {
+        if ($json === null || $json === '') {
+            return [];
+        }
+        $data = json_decode($json, true);
+        return is_array($data) ? array_values(array_filter($data, 'is_array')) : [];
     }
 
     /** GET /customers/{id}/loyalty → JSON tier + discount (RBAC-scoped). */
@@ -180,6 +219,7 @@ final class CustomerController
         $orders = (int)Database::val("SELECT COUNT(*) FROM invoices WHERE customer_id = ? AND status = 'active'", [$cid]);
         $progress = \App\Support\Loyalty::progress($ltv, $orders);
         $current = $progress['current'];
+        $outstanding = (int)Database::val("SELECT COALESCE(SUM(GREATEST(0, grand_total - paid_amount)),0) FROM invoices WHERE customer_id = ? AND status = 'active'", [$cid]);
         \App\Core\Response::json([
             'ok' => true,
             'ltv' => $ltv,
@@ -187,6 +227,9 @@ final class CustomerController
             'tier' => $current['name_fa'] ?? null,
             'tier_color' => $current['color'] ?? null,
             'discount_pct' => isset($current['discount_pct']) && $current['discount_pct'] !== null ? (float)$current['discount_pct'] : null,
+            'type' => $customer['type'] ?? 'individual',
+            'credit_limit' => (int)($customer['credit_limit'] ?? 0),
+            'credit_outstanding' => $outstanding,
         ]);
     }
 
@@ -210,8 +253,11 @@ final class CustomerController
         );
         $assigned = $customer['assigned_to'] ? Database::row('SELECT id, full_name FROM users WHERE id = ?', [(int)$customer['assigned_to']]) : null;
         $loyalty = \App\Support\Loyalty::progress($ltv, $invoiceCount);
+        $creditOutstanding = (int)Database::val("SELECT COALESCE(SUM(GREATEST(0, grand_total - paid_amount)),0) FROM invoices WHERE customer_id = ? AND status = 'active'", [$customerId]);
         View::render('customers/show', [
             'loyalty' => $loyalty,
+            'contactPersons' => self::decodeContactPersons($customer['contact_persons'] ?? null),
+            'creditOutstanding' => $creditOutstanding,
             'customer' => $customer,
             'invoiceCount' => $invoiceCount,
             'ltv' => $ltv,
@@ -250,10 +296,12 @@ final class CustomerController
             redirect('/customers/' . $customer['id'] . '/edit');
         }
         Database::execute(
-            'UPDATE customers SET full_name = ?, national_id = ?, phone = ?, phone2 = ?, city = ?, address = ?, channel = ?,
-                birth_date = ?, assigned_to = ?, shipping_pref = ?, notes = ?, updated_at = ?
+            'UPDATE customers SET type = ?, full_name = ?, national_id = ?, phone = ?, phone2 = ?, city = ?, address = ?, channel = ?,
+                birth_date = ?, assigned_to = ?, shipping_pref = ?, notes = ?,
+                economic_code = ?, registration_no = ?, org_email = ?, contact_persons = ?, credit_limit = ?, updated_at = ?
              WHERE id = ?',
             [
+                $data['type'],
                 $data['full_name'],
                 $data['national_id'] ?: null,
                 $data['phone'],
@@ -265,11 +313,16 @@ final class CustomerController
                 $data['assigned_to'],
                 $data['shipping_pref'] ?: null,
                 $data['notes'] ?: null,
+                $data['economic_code'],
+                $data['registration_no'],
+                $data['org_email'],
+                $data['contact_persons'],
+                $data['credit_limit'],
                 Clock::nowUtcString(),
                 (int)$customer['id'],
             ]
         );
-        Audit::log('customer.edit', 'customer', (int)$customer['id'], []);
+        Audit::log('customer.edit', 'customer', (int)$customer['id'], ['type' => $data['type']]);
         Session::clearOld();
         Session::flash('success', 'اطلاعات مشتری ذخیره شد.');
         redirect('/customers/' . $customer['id']);
@@ -683,6 +736,15 @@ final class CustomerController
         $birth = trim(PersianText::toEn((string)Request::input('birth_date', '')));
         $shipping = trim((string)Request::input('shipping_pref', ''));
         $notes = trim((string)Request::input('notes', ''));
+        $orgType = (string)Request::input('type', 'individual');
+        if (!in_array($orgType, ['individual', 'organization'], true)) {
+            $orgType = 'individual';
+        }
+        $economicCode = trim(PersianText::toEn((string)Request::input('economic_code', '')));
+        $registrationNo = trim(PersianText::toEn((string)Request::input('registration_no', '')));
+        $orgEmail = trim((string)Request::input('org_email', ''));
+        $creditLimit = max(0, Money::parse(Request::input('credit_limit', '0')));
+        $contactPersons = $this->parseContactPersons((array)($_POST['contact_name'] ?? []), (array)($_POST['contact_role'] ?? []), (array)($_POST['contact_phone'] ?? []));
         $assignedRaw = Request::input('assigned_to');
 
         if (mb_strlen($fullName) < 3) {
@@ -694,7 +756,17 @@ final class CustomerController
         if ($phone2 !== '' && !PersianText::isValidIrPhone($phone2)) {
             return 'شماره موبایل دوم معتبر نیست.';
         }
-        if ($nationalId !== '' && !PersianText::isValidNationalId($nationalId)) {
+        if ($orgType === 'organization') {
+            if ($nationalId !== '' && !preg_match('/^\d{11}$/', $nationalId)) {
+                return 'شناسهٔ ملی اشخاص حقوقی باید ۱۱ رقم باشد.';
+            }
+            if ($economicCode !== '' && !preg_match('/^[A-Za-z0-9\-]{1,50}$/', $economicCode)) {
+                return 'کد اقتصادی معتبر نیست (فقط حروف انگلیسی/ارقام/خط‌تیره).';
+            }
+            if ($orgEmail !== '' && !filter_var($orgEmail, FILTER_VALIDATE_EMAIL)) {
+                return 'ایمیل سازمانی معتبر نیست.';
+            }
+        } elseif ($nationalId !== '' && !PersianText::isValidNationalId($nationalId)) {
             return 'کد ملی نامعتبر است (۱۰ رقم — کنترل رقم صحیح).';
         }
         if (!isset(self::CHANNEL_LABELS[$channel])) {
@@ -715,6 +787,12 @@ final class CustomerController
             $assignedTo = ($assignedRaw !== null && (int)$assignedRaw > 0) ? (int)$assignedRaw : (int)$user['id'];
         }
         return [
+            'type' => $orgType,
+            'economic_code' => $orgType === 'organization' ? $economicCode : null,
+            'registration_no' => $orgType === 'organization' ? ($registrationNo !== '' ? $registrationNo : null) : null,
+            'org_email' => $orgType === 'organization' ? ($orgEmail !== '' ? $orgEmail : null) : null,
+            'credit_limit' => $orgType === 'organization' ? $creditLimit : 0,
+            'contact_persons' => $orgType === 'organization' && $contactPersons !== [] ? json_encode($contactPersons, JSON_UNESCAPED_UNICODE) : null,
             'full_name' => $fullName,
             'national_id' => $nationalId,
             'phone' => $phone,

@@ -62,6 +62,44 @@ $editable = Rbac::can('customers.edit_own') || Rbac::can('customers.edit_all');
   </div>
 </div>
 
+<?php if ($customer['type'] === 'organization'): ?>
+<div class="card" style="margin-bottom:var(--space-4)">
+  <h2 class="card-title">اطلاعات سازمانی (B2B)</h2>
+  <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+    <div><div class="muted small">شناسه ملی</div><code dir="ltr"><?= e($customer['national_id'] ?? '—') ?></code></div>
+    <div><div class="muted small">کد اقتصادی</div><code dir="ltr"><?= e($customer['economic_code'] ?? '—') ?></code></div>
+    <div><div class="muted small">شماره ثبت</div><code dir="ltr"><?= e($customer['registration_no'] ?? '—') ?></code></div>
+    <div><div class="muted small">ایمیل سازمانی</div><code dir="ltr"><?= e($customer['org_email'] ?? '—') ?></code></div>
+  </div>
+  <?php $creditLimit = (int)($customer['credit_limit'] ?? 0); ?>
+  <?php if ($creditLimit > 0): $pct = (int)min(100, floor($creditOutstanding / max(1, $creditLimit) * 100)); $over = $creditOutstanding > $creditLimit; ?>
+    <div style="margin-top:12px">
+      <div class="flex-between small" style="margin-bottom:4px">
+        <span class="muted">مصرف‌شده از سقف اعتبار</span>
+        <span><b><?= fa_money($creditOutstanding) ?></b> از <?= fa_money($creditLimit) ?></span>
+      </div>
+      <div class="progress" role="progressbar" aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100"><i style="width:<?= $pct ?>%;<?= $over ? 'background:var(--color-danger)' : '' ?>"></i></div>
+      <?php if ($over): ?><p class="small" style="color:var(--color-danger);margin:6px 0 0;font-weight:700">⚠ سازمان از سقف اعتبار عبور کرده است؛ فروش جدید با تأیید مدیر امکان‌پذیر است.</p><?php endif; ?>
+    </div>
+  <?php else: ?>
+    <p class="muted small" style="margin:10px 0 0">سقف اعتبار تعریف نشده (نامحدود).</p>
+  <?php endif; ?>
+  <?php if (!empty($contactPersons)): ?>
+    <h3 class="small" style="margin:14px 0 6px;font-weight:800">اشخاص مجاز</h3>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>نام</th><th>سمت</th><th>موبایل</th></tr></thead>
+        <tbody>
+          <?php foreach ($contactPersons as $cp): ?>
+            <tr><td><?= e($cp['name'] ?? '') ?></td><td><?= e($cp['role'] ?? '') ?></td><td dir="ltr"><?= fa_digits(e($cp['phone'] ?? '')) ?></td></tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    </div>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
+
 <div class="dashboard-columns">
   <div>
     <div class="card" style="margin-bottom:var(--space-4)">

@@ -32,6 +32,10 @@ use App\Core\Csrf;
             </select>
             <span class="hint">مشتریِ جدید را از صفحهٔ «مشتریان» با دکمهٔ «+ مشتری جدید» یا «افزودن سریع» بسازید.</span>
           </div>
+          <div class="field span-2" id="credit-wrap" style="display:none">
+            <div class="alert alert-error" id="credit-alert" style="margin:0"></div>
+            <input type="hidden" name="credit_override" id="credit-override" value="0">
+          </div>
           <div class="field span-2" id="loyalty-wrap" style="display:none">
             <div class="alert alert-success" style="margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
               <span>🎖️ این مشتری در لول «<b id="loyalty-tier-name"></b>» است <span class="small">(تخفیف لول: <b id="loyalty-discount-pct"></b>٪)</span></span>
@@ -182,6 +186,12 @@ use App\Core\Csrf;
   var discountType = document.getElementById('discount_type');
   var discountValue = document.getElementById('discount_value');
   var currentPct = null;
+  var creditWrap = document.getElementById('credit-wrap');
+  var creditAlert = document.getElementById('credit-alert');
+  var creditOverride = document.getElementById('credit-override');
+  function fmtToman(n) {
+    return Number(n || 0).toLocaleString('fa-IR') + ' تومان';
+  }
 
   function fireRecalc() {
     ['input', 'change'].forEach(function (evt) {
@@ -200,11 +210,35 @@ use App\Core\Csrf;
     wrap.style.display = 'none';
     appliedFlag.value = '0';
     applyBox.checked = false;
+    if (creditWrap) { creditWrap.style.display = 'none'; creditOverride.value = '0'; }
     if (!id) { resetDiscount(); return; }
     fetch((document.querySelector('meta[name="app-base"]').content || '') + '/customers/' + encodeURIComponent(id) + '/loyalty', { headers: { 'Accept': 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
-        if (!data || !data.ok || data.tier === null) { resetDiscount(); return; }
+        if (!data || !data.ok) { resetDiscount(); return; }
+        // B2B credit check (advisory; manager approves by ticking the override box)
+        if (data.type === 'organization' && data.credit_limit > 0 && creditWrap && creditAlert) {
+          var outstanding = data.credit_outstanding || 0;
+          var limit = data.credit_limit;
+          var remaining = limit - outstanding;
+          creditWrap.style.display = '';
+          if (remaining < 0) {
+            creditAlert.innerHTML = '⚠ این سازمان <b>' + fmtToman(-remaining) + '</b> از سقف اعتبار عبور کرده است (سقف: ' + fmtToman(limit) + '). ثبت فاکتور نیازمند تأیید مدیر است. <label style="display:block;margin-top:6px"><input type="checkbox" id="credit-approve"> با تأیید مدیر انجام شود</label>';
+            creditOverride.value = '0';
+            var approve = creditAlert.querySelector('#credit-approve');
+            approve.addEventListener('change', function () { creditOverride.value = approve.checked ? '1' : '0'; });
+          } else {
+            creditAlert.style.background = 'var(--color-surface-2)';
+            creditAlert.style.color = 'var(--color-text)';
+            creditAlert.style.borderColor = 'var(--color-border)';
+            creditAlert.textContent = 'اعتبار سازمان: ' + fmtToman(remaining) + ' از ' + fmtToman(limit) + ' باقی‌مانده است.';
+            creditOverride.value = '0';
+          }
+        } else if (creditWrap) {
+          creditWrap.style.display = 'none';
+          creditOverride.value = '0';
+        }
+        if (data.tier === null) { resetDiscount(); return; }
         nameEl.textContent = data.tier;
         pctEl.textContent = data.discount_pct !== null ? String(data.discount_pct) : '—';
         if (data.discount_pct !== null) {

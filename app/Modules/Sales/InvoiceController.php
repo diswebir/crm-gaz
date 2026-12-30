@@ -268,6 +268,9 @@ final class InvoiceController
         if (Request::input('loyalty_discount_applied') === '1' && $discountType === 'percent' && $discountValue > 0) {
             Audit::log('loyalty.discount', 'invoice', $invoiceId, ['percent' => $discountValue, 'customer_id' => $customerId]);
         }
+        if (Request::input('credit_override') === '1') {
+            Audit::log('invoice.credit_override', 'invoice', $invoiceId, ['customer_id' => $customerId]);
+        }
         Session::flash('success', 'فاکتور با موفقیت صادر شد.');
         redirect('/sales/invoices/' . $invoiceId);
     }

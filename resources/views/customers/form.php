@@ -19,6 +19,14 @@ if ($editing && $customer['birth_date']) {
     $birthJalali = $info['slash'] ?? '';
 }
 $birthJalali = old('birth_date', $birthJalali);
+$ctype = $val('type', 'individual');
+$contactPersons = [];
+if ($editing && !empty($customer['contact_persons'])) {
+    $decoded = json_decode((string)$customer['contact_persons'], true);
+    if (is_array($decoded)) {
+        $contactPersons = $decoded;
+    }
+}
 ?>
 <div class="page-head">
   <h1><?= $editing ? 'ویرایش مشتری' : 'مشتری جدید' ?></h1>
@@ -42,7 +50,7 @@ $birthJalali = old('birth_date', $birthJalali);
         <input class="input" name="phone2" id="phone2" value="<?= e($val('phone2')) ?>" dir="ltr" style="text-align:left" inputmode="numeric">
       </div>
       <div class="field">
-        <label for="national_id">کد ملی <span class="muted small">(۱۰ رقم)</span></label>
+        <label for="national_id">کد ملی <span class="muted small">(حقیقی: ۱۰ رقم — سازمانی: شناسهٔ ملی ۱۱ رقمی)</span></label>
         <input class="input" name="national_id" id="national_id" value="<?= e($val('national_id')) ?>" dir="ltr" style="text-align:left" inputmode="numeric" maxlength="10">
       </div>
       <div class="field">
@@ -75,6 +83,49 @@ $birthJalali = old('birth_date', $birthJalali);
         </select>
       </div>
       <?php endif; ?>
+      <div class="field">
+        <label for="type">نوع مشتری</label>
+        <select class="input" name="type" id="type">
+          <option value="individual" <?= $ctype === 'individual' ? 'selected' : '' ?>>حقیقی</option>
+          <option value="organization" <?= $ctype === 'organization' ? 'selected' : '' ?>>حقوقی / سازمانی (B2B)</option>
+        </select>
+      </div>
+      <div class="field org-only" style="display:none">
+        <label for="economic_code">کد اقتصادی</label>
+        <input class="input" name="economic_code" id="economic_code" value="<?= e($val('economic_code')) ?>" dir="ltr" style="text-align:left" maxlength="50" placeholder="مثلاً 411123456789">
+      </div>
+      <div class="field org-only" style="display:none">
+        <label for="registration_no">شماره ثبت</label>
+        <input class="input" name="registration_no" id="registration_no" value="<?= e($val('registration_no')) ?>" dir="ltr" style="text-align:left" maxlength="50">
+      </div>
+      <div class="field org-only" style="display:none">
+        <label for="org_email">ایمیل سازمانی</label>
+        <input class="input" type="email" name="org_email" id="org_email" value="<?= e($val('org_email')) ?>" dir="ltr" style="text-align:left" placeholder="info@example.ir">
+      </div>
+      <div class="field org-only" style="display:none">
+        <label for="credit_limit">سقف اعتبار (تومان) <span class="muted small">۰ = بدون سقف</span></label>
+        <input class="input" name="credit_limit" id="credit_limit" value="<?= e($val('credit_limit', '0')) ?>" dir="ltr" style="text-align:left" inputmode="numeric" placeholder="مثلاً 500000000">
+      </div>
+      <div class="field span-2 org-only" style="display:none">
+        <label>اشخاص مجاز <span class="muted small">(حداکثر ۱۰ نفر — نام، سمت، موبایل)</span></label>
+        <div class="table-wrap">
+          <table class="table" id="contacts-table">
+            <thead><tr><th>نام</th><th>سمت</th><th>موبایل</th><th></th></tr></thead>
+            <tbody>
+              <?php foreach ($contactPersons as $cp): ?>
+                <tr>
+                  <td><input class="input" name="contact_name[]" value="<?= e($cp['name'] ?? '') ?>" placeholder="نام"></td>
+                  <td><input class="input" name="contact_role[]" value="<?= e($cp['role'] ?? '') ?>" placeholder="سمت"></td>
+                  <td><input class="input" name="contact_phone[]" value="<?= e($cp['phone'] ?? '') ?>" dir="ltr" style="text-align:left" inputmode="numeric" placeholder="0912…"></td>
+                  <td><button type="button" class="btn btn-ghost btn-sm remove-contact" title="حذف">✕</button></td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="add-contact" style="margin-top:6px">+ افزودن شخص مجاز</button>
+      </div>
+
       <div class="field span-2">
         <label for="notes">یادداشت</label>
         <textarea class="input" name="notes" id="notes" rows="2" maxlength="500"><?= e($val('notes')) ?></textarea>
@@ -94,3 +145,39 @@ $birthJalali = old('birth_date', $birthJalali);
     </div>
   </div>
 </form>
+
+<script>
+(function () {
+  var typeSelect = document.getElementById('type');
+  var orgFields = document.querySelectorAll('.org-only');
+  function syncOrgFields() {
+    var show = typeSelect && typeSelect.value === 'organization';
+    orgFields.forEach(function (el) { el.style.display = show ? '' : 'none'; });
+  }
+  if (typeSelect) {
+    typeSelect.addEventListener('change', syncOrgFields);
+    syncOrgFields();
+  }
+  var table = document.getElementById('contacts-table');
+  var addBtn = document.getElementById('add-contact');
+  if (table && addBtn) {
+    var tbody = table.querySelector('tbody');
+    function bindRemove(scope) {
+      scope.querySelectorAll('.remove-contact').forEach(function (btn) {
+        btn.addEventListener('click', function () { btn.closest('tr').remove(); });
+      });
+    }
+    addBtn.addEventListener('click', function () {
+      if (tbody.querySelectorAll('tr').length >= 10) { return; }
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td><input class="input" name="contact_name[]" placeholder="نام"></td>'
+        + '<td><input class="input" name="contact_role[]" placeholder="سمت"></td>'
+        + '<td><input class="input" name="contact_phone[]" dir="ltr" style="text-align:left" inputmode="numeric" placeholder="0912…"></td>'
+        + '<td><button type="button" class="btn btn-ghost btn-sm remove-contact" title="حذف">✕</button></td>';
+      tbody.appendChild(tr);
+      bindRemove(tbody);
+    });
+    bindRemove(tbody);
+  }
+})();
+</script>
