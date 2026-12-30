@@ -28,6 +28,7 @@ final class ImportController
         View::render('products/import', [
             'typeLabels' => ProductImporter::TYPE_LABELS,
             'nutLabels' => ProductImporter::NUT_LABELS,
+            'preview' => null,
         ]);
     }
 
