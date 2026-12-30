@@ -1,0 +1,37 @@
+---
+id: P2
+title: FR-14 Installment & Sayadi Check Management — plans + checks + due alerts + images
+phase: 2
+priority: High
+status: TODO
+dependencies: []
+persona: Backend Agent
+req_ref: [FR-14]
+---
+
+## 🎯 Goal (هدف تسک)
+مدیریت کامل فروش قسطی و چک‌های صیادی: پلن اقساط (پیش‌پرداخت، تعداد، سررسیدهای جلالی) و چک (شناسه صیادی با اعتبارسنجی ساختاری ۱۶ رقمی (تطبیق واقعاً از طریق پیچک بانک مرکزی انجام می‌شود؛ الگوریتم چک‌سام عمومی موجود نیست)، سریال، بانک، شعبه، مبلغ، صادرکننده، سررسید، وضعیت pending/cleared/bounced/returned + تصویر چک).
+
+## 📋 Scope & Technical Specs (محدوده و مشخصات فنی)
+- مهاجرت `0009_finance.sql`: `installment_plans(id, customer_id FK, invoice_id NULL FK, down_payment BIGINT, installment_count INT, total BIGINT, note, created_at)` + `installments(id, plan_id FK, seq INT, amount BIGINT, due_jalali_ym VARCHAR(7), due_date DATE, status ENUM('pending','paid','overdue'), paid_at NULL)` + `checks(id, customer_id FK, invoice_id NULL FK, sayadi_id VARCHAR(16) NULL, serial VARCHAR(30), bank VARCHAR(60), branch VARCHAR(60), amount BIGINT, issuer VARCHAR(150), due_date DATE, status ENUM('pending','cleared','bounced','returned'), image VARCHAR(255), note, created_at, updated_at)` + indexes.
+- UI: منوی «اقساط و چک» (`/finance/installments`, `/finance/checks`) فقط مدیر/ادمین + مالکیت مشتری scoped برای rep؛ تغییر وضعیت با audit (`check.status`, `installment.status`).
+- تصویر چک: همان مسیر امنی uploads (raster only)؛ نمایش در جزئیات.
+- پروفایل ۳۶۰: تب «اقساط و چک» (لیست + دکمهٔ وضعیت).
+- اعتبارساختاری صیادی: ۱۶ رقم ASCII پس از نرمال‌سازی (فارسی/عربی→ASCII) + پیام فارسی در نبود تطبیق واقعی؛ تطبیق آنلاین خارج از محدوده (نیازمند سامانهٔ بانک مرکزی).
+
+## 🚫 Out of Scope (خارج از محدوده)
+- موارد خارج از همین تسک؛ به تسک مربوطه مراجعه کنید.
+
+## 🧪 Test Plan (استراتژی تست)
+- **Unit:** اعتبارساختاری صیادی (طول/ارقام/نویز)؛ تبدیل سررسید جلالی↔میلادی.
+- **Integration:** ساخت پلن + گذار وضعیت‌ها؛ تصویر نمادین در فیxture.
+- **UI:** صفحات و تب پروفایل.
+
+## ✅ Acceptance Criteria (معیارهای پذیرش)
+- [ ] شناسهٔ صیادی نامعتبر رد می‌شود؛ وضعیت‌ها با audit ثبت می‌شوند.
+- [ ] سررسیدها در تاریخ جلالی نمایش داده می‌شوند؛ فیلتر «این هفته» کار می‌کند.
+
+## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
+- **Files Created/Modified:**
+- **Test Results:**
+- **Notes / Risks:**
