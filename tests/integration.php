@@ -34,7 +34,11 @@ $check = static function (string $name, bool $ok) use (&$fail) : void {
 // ---- 1. migrations apply cleanly on MySQL 8
 $applied = Migrator::applyAll();
 $check('migrations applied (' . count($applied) . ' new)', true);
-$check('schema_migrations has 6 versions', count(Migrator::applied()) === 6);
+$check('schema_migrations has 12 versions', count(Migrator::applied()) === 12);
+$p2Tables = array_column(Database::all("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('loyalty_tiers','installment_plans','installments','checks','announcements','announcement_receipts','jobs','ai_reports')"), 'TABLE_NAME');
+sort($p2Tables);
+$check('phase-2 tables exist', count($p2Tables) === 8);
+$check('loyalty tiers seeded (4)', (int)Database::val('SELECT COUNT(*) FROM loyalty_tiers') === 4);
 
 // ---- 2. seeded roles & permissions
 $roles = array_column(Database::all('SELECT name FROM roles'), 'name');
