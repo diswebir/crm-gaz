@@ -41,6 +41,8 @@ final class AuditActions
         'check.status'        => 'تغییر وضعیت چک',
         'bot.job_failed'      => 'ناموفق ماندن ارسال پیام ربات',
         'bot.enqueue_failed'  => 'خطا در افزودن به صف پیام ربات',
+        'announcement.create' => 'انتشار اعلان داخلی',
+        'announcement.delete' => 'حذف اعلان داخلی',
     ];
 
     public static function label(string $action): string

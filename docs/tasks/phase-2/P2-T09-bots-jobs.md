@@ -3,7 +3,7 @@ id: P2
 title: FR-17 Bale-first Bot Integration — adapter, jobs queue, drain, admin settings, alerts
 phase: 2
 priority: High
-status: TODO
+status: DONE
 dependencies: []
 persona: Backend Agent
 req_ref: [FR-17]
@@ -34,5 +34,16 @@ req_ref: [FR-17]
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
 - **Files Created/Modified:**
-- **Test Results:**
+  - `app/Support/BotClient.php` (new): آداپتر بله-اول (`tapi.bale.ai` پیش‌فرض، Base URL سفارشی)، تلگرام فقط با Base URL/پروکسی سفارشی (ADR-011)؛ transport قابل‌تزریق برای تست آفلاین
+  - `app/Support/Jobs.php` (new): صف دیتابیسی (0011_jobs) — enqueue/drain با backoff نمایی ۲^n دقیقه، حداکثر ۵ تلاش → failed + audit
+  - `app/Support/BotNotifier.php` (new): قالب‌های فارسی (مشتری جدید، فاکتور جدید) — no-op اگر ربات تنظیم نشده باشد
+  - `app/Modules/System/CronController.php` (new): `/cron/drain?key=` با `hash_equals` روی `settings.cron_key`؛ خطای 404 برای کلید غلط/تنظیم‌نشده؛ sweep اقساط معوق + drain تا ۲۰ شغل + بکاپ اختیاری (۳ نسخه)
+  - `app/Core/App.php`: drain فرصت‌طلبانه در هر درخواست نصب‌شده (۲ شغل؛ هرگز صفحه را نمی‌شکند)
+  - `app/Modules/Settings/SettingsController.php`: `bots()` و `botsUpdate()` و `botsTest()` و `botsRegenerateCronKey()` — فقط super_admin
+  - `resources/views/settings/bots.php` (new) + کارت لینک در `settings/index.php`
+  - مسیرها در `app/routes.php`؛ منوی من (settings) لینک می‌دهد
+- **Test Results:** CI سبز — run 52750680621 (هر دو job ✓)، کامیت `059b810`. ادغام: enqueue/drain/retry با mock transport؛ http.sh §7f (کلید غلط 404 / درست 200) و §7g (صفحهٔ بات‌ها برای super_admin).
 - **Notes / Risks:**
+  - توکن‌ها در settings ذخیره می‌شوند و در UI فقط ۸ کاراکتر آخر دیده می‌شود؛ هیچ توکنی در HTML کامل رندر نمی‌شود.
+  - `/cron/drain` عمداً بدون session/CSRF است — خودِ key اعتبارنامه است (۴۸ hex)؛ از نمایش آن در جای عمومی خودداری کنید.
+  - بررسی واقعی ارسال در CI انجام نمی‌شود (شبکه)؛ تست‌ها با transport ساختگی کار می‌کنند. برای تست واقعی، «ارسال پیام آزمایشی» در /settings/bots را بزنید.

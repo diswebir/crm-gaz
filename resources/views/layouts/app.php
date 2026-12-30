@@ -111,6 +111,14 @@ $logoDark = $settings['brand_logo_dark'] ?? '';
     <div id="search-results" class="search-results" role="listbox"></div>
   </div>
   <div class="grow"></div>
+  <?php
+  $announcementUnread = 0;
+  try { $announcementUnread = \App\Modules\Announcements\AnnouncementsController::unreadCount(); } catch (\Throwable) {}
+  ?>
+  <a class="icon-btn bell" href="<?= e(url('/announcements')) ?>" aria-label="اعلان‌ها" title="اعلان‌های داخلی" style="position:relative">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+    <?php if ($announcementUnread > 0): ?><span class="bell-badge"><?= fa_digits($announcementUnread) ?></span><?php endif; ?>
+  </a>
   <button class="icon-btn" data-set-mode="light" aria-label="حالت روشن" title="حالت روشن"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg></button>
   <button class="icon-btn" data-set-mode="dark" aria-label="حالت تاریک" title="حالت تاریک"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13.2A8.5 8.5 0 0 1 10.8 3a7 7 0 1 0 10.2 10.2z"/></svg></button>
   <?php if ($currentUser): ?>

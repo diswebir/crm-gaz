@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Router;
+use App\Modules\Announcements\AnnouncementsController;
 use App\Modules\Audit\AuditController;
 use App\Modules\Auth\AuthController;
 use App\Modules\Backup\BackupController;
@@ -115,6 +116,12 @@ $router->get('/settings/shipping', [ShippingController::class, 'index']);
 $router->post('/settings/shipping', [ShippingController::class, 'store']);
 $router->post('/settings/shipping/{id}', [ShippingController::class, 'update']);
 $router->post('/settings/shipping/{id}/toggle', [ShippingController::class, 'toggle']);
+
+// Internal announcements (FR-19)
+$router->get('/announcements', [AnnouncementsController::class, 'index']);
+$router->get('/announcements/create', [AnnouncementsController::class, 'create']);
+$router->post('/announcements', [AnnouncementsController::class, 'store']);
+$router->post('/announcements/{id}/delete', [AnnouncementsController::class, 'delete']);
 
 // Global search (FR-04-lite)
 $router->get('/search', [SearchController::class, 'page']);

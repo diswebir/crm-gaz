@@ -3,7 +3,7 @@ id: P2
 title: FR-19 Internal Announcements & Read Receipts
 phase: 2
 priority: High
-status: TODO
+status: DONE
 dependencies: []
 persona: Backend Agent
 req_ref: [FR-19]
@@ -30,5 +30,12 @@ req_ref: [FR-19]
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
 - **Files Created/Modified:**
-- **Test Results:**
+  - `app/Modules/Announcements/AnnouncementsController.php` (new): فهرست مرئی (all/role/users + انقضا)، شمارش نخوانده برای زنگوله، درج رسید خواندن (INSERT IGNORE) هنگام بازدید فید، ساخت/حذف (manager+ یا نویسنده/super_admin)
+  - `resources/views/announcements/{index,create}.php` (new): فید با اولویت (فوری/مهم/عادی) + ساخت با هدف‌گیری نقش/کاربر + انقضای جلالی
+  - `resources/views/layouts/app.php`: زنگوله در topbar با badge شمارش نخوانده (fail-soft به ۰ در نبود DB)
+  - `resources/css/app.css`: `.bell` + `.bell-badge`
+  - مسیرها: `/announcements`, `/announcements/create`, POST `/announcements`, POST `/announcements/{id}/delete`
+- **Test Results:** CI در حال اجراست روی همین کامیت؛ fixtureهای render + چک یکپارچگی (دید نقش هدف + رسید + badge) + http.sh §7h (ساخت اعلان دود).
 - **Notes / Risks:**
+  - «خواندن فید = خوانده‌شدن»: باز کردن /announcements همهٔ اعلان‌های مرئی و نخوانده را خوانده می‌کند (رسید در DB). حذف اعلان‌ها cascade receipts دارد (FK).
+  - نقش `sales_rep` فقط اعلان‌هایی را می‌بیند که هدفشان همگانی یا نقشش باشد.

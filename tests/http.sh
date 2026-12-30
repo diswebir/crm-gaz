@@ -220,4 +220,21 @@ grep -q 'ربات اعلان‌ها' /tmp/bots.html || fail "bots settings page 
 grep -q 'tapi.bale.ai' /tmp/bots.html || fail "bots settings page missing Bale endpoint"
 echo "OK   GET /settings/bots (super_admin)"
 
+# 7h. Announcements: feed renders + creating an announcement as admin works + badge path
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/announcements" -o /tmp/ann.html || fail "GET /announcements"
+grep -q 'اعلان‌ها' /tmp/ann.html || fail "announcements feed missing marker"
+echo "OK   GET /announcements"
+TOKEN8=$(curl -sc "$JAR" -sb "$JAR" -s "$BASE/announcements/create" | sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' | head -1)
+[ -n "$TOKEN8" ] || fail "no csrf on announcement create"
+code=$(curl -sc "$JAR" -sb "$JAR" -s -o /dev/null -w '%{http_code}' -X POST "$BASE/announcements" \
+  --data-urlencode "_token=$TOKEN8" \
+  --data-urlencode "title=اعلان تست دود" \
+  --data-urlencode "body=متن تست دود" \
+  --data-urlencode "priority=important" \
+  --data-urlencode "target=all")
+[ "$code" = "302" ] || fail "POST /announcements expected 302, got $code"
+ANN_CNT=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT COUNT(*) FROM announcements WHERE title = ?", ["اعلان تست دود"]);')
+[ "$ANN_CNT" = "1" ] || fail "announcement not persisted (count=$ANN_CNT)"
+echo "OK   POST /announcements (persisted)"
+
 echo "=== HTTP smoke test: ALL GREEN"

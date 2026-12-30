@@ -129,6 +129,17 @@ $r3 = \App\Support\BotClient::send('bale', ['bale_token' => 'x', 'bot_chat_ids' 
 $check('mock failure surfaces error', $r3['ok'] === false && str_contains($r3['error'] ?? '', 'ساختگی'));
 echo "   (bot queue: sent={$r1['sent']}, retried={$r2['retried']})\n";
 
+// ---- 7c. announcements: visibility + read receipts + role targeting
+$annId = (int)Database::insert("INSERT INTO announcements (author_id, title, body, priority, target, target_role, created_at) VALUES (?, ?, ?, 'important', 'role', 'sales_rep', ?)", [$adminId, 'اعلان تست', 'متن اعلان تست', \App\Support\Clock::nowUtcString()]);
+Auth::login(['id' => $repId, 'username' => 'ci_rep']);
+$repUnread = \App\Modules\Announcements\AnnouncementsController::unreadCount();
+$check('rep sees role=sales_rep announcement as unread', $repUnread >= 1);
+Database::execute("INSERT IGNORE INTO announcement_receipts (announcement_id, user_id, read_at) VALUES (?, ?, UTC_TIMESTAMP())", [$annId, $repId]);
+$repUnreadAfter = \App\Modules\Announcements\AnnouncementsController::unreadCount();
+$check('read receipt clears badge', $repUnreadAfter === $repUnread - 1);
+$check('receipt count is aggregated', (int)Database::val("SELECT COUNT(*) FROM announcement_receipts WHERE announcement_id = ?", [$annId]) === 1);
+Auth::login(['id' => $adminId, 'username' => 'ci_admin']);
+
 // ---- 8. audit log write + read
 \App\Support\Audit::log('test.integration', 'system', null, ['ok' => true]);
 $check('audit log persisted', (int)Database::val("SELECT COUNT(*) FROM audit_logs WHERE action = 'test.integration'") >= 1);
