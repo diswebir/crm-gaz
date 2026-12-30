@@ -93,7 +93,7 @@ final class SearchController
         // Staff (managers only)
         if (Rbac::can('staff.view')) {
             foreach (Database::all(
-                "SELECT u.id, u.full_name, u.username, r.label AS role_label
+                "SELECT u.id, u.full_name, u.username, r.label_fa AS role_label
                  FROM users u JOIN roles r ON r.id = u.role_id
                  WHERE u.is_active = 1 AND (u.full_name LIKE ? OR u.username LIKE ? OR u.phone LIKE ?)
                  ORDER BY u.id DESC LIMIT 4",
