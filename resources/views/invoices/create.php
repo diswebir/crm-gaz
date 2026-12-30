@@ -32,6 +32,13 @@ use App\Core\Csrf;
             </select>
             <span class="hint">مشتریِ جدید را از صفحهٔ «مشتریان» با دکمهٔ «+ مشتری جدید» یا «افزودن سریع» بسازید.</span>
           </div>
+          <div class="field span-2" id="loyalty-wrap" style="display:none">
+            <div class="alert alert-success" style="margin:0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+              <span>🎖️ این مشتری در لول «<b id="loyalty-tier-name"></b>» است <span class="small">(تخفیف لول: <b id="loyalty-discount-pct"></b>٪)</span></span>
+              <label style="display:flex;align-items:center;gap:6px;font-weight:700;cursor:pointer"><input type="checkbox" id="apply-loyalty-discount" value="1"> اعمال تخفیف لول</label>
+            </div>
+            <input type="hidden" name="loyalty_discount_applied" id="loyalty-discount-applied" value="0">
+          </div>
           <div class="field">
             <label for="channel">کانال فروش</label>
             <select class="input" name="channel" id="channel">
@@ -163,5 +170,67 @@ use App\Core\Csrf;
     <td><button type="button" class="btn btn-ghost btn-sm remove-row" title="حذف قلم">✕</button></td>
   </tr>
 </template>
+<script>
+(function () {
+  var select = document.getElementById('customer_id');
+  var wrap = document.getElementById('loyalty-wrap');
+  if (!select || !wrap) return;
+  var nameEl = document.getElementById('loyalty-tier-name');
+  var pctEl = document.getElementById('loyalty-discount-pct');
+  var applyBox = document.getElementById('apply-loyalty-discount');
+  var appliedFlag = document.getElementById('loyalty-discount-applied');
+  var discountType = document.getElementById('discount_type');
+  var discountValue = document.getElementById('discount_value');
+  var currentPct = null;
+
+  function fireRecalc() {
+    ['input', 'change'].forEach(function (evt) {
+      discountType.dispatchEvent(new Event(evt, { bubbles: true }));
+      discountValue.dispatchEvent(new Event(evt, { bubbles: true }));
+    });
+  }
+  function resetDiscount() {
+    discountType.value = '';
+    discountValue.value = '0';
+    fireRecalc();
+  }
+  function loadLoyalty() {
+    var id = select.value;
+    currentPct = null;
+    wrap.style.display = 'none';
+    appliedFlag.value = '0';
+    applyBox.checked = false;
+    if (!id) { resetDiscount(); return; }
+    fetch((document.querySelector('meta[name="app-base"]').content || '') + '/customers/' + encodeURIComponent(id) + '/loyalty', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data || !data.ok || data.tier === null) { resetDiscount(); return; }
+        nameEl.textContent = data.tier;
+        pctEl.textContent = data.discount_pct !== null ? String(data.discount_pct) : '—';
+        if (data.discount_pct !== null) {
+          currentPct = data.discount_pct;
+          wrap.style.display = '';
+        } else {
+          wrap.style.display = ''; // tier known but no discount configured
+          applyBox.disabled = true;
+        }
+      })
+      .catch(function () { /* loyalty info is advisory; stay silent */ });
+  }
+  select.addEventListener('change', function () { applyBox.disabled = false; loadLoyalty(); });
+  applyBox.addEventListener('change', function () {
+    if (applyBox.checked && currentPct !== null) {
+      discountType.value = 'percent';
+      discountValue.value = String(currentPct);
+      appliedFlag.value = '1';
+    } else {
+      appliedFlag.value = '0';
+      resetDiscount();
+    }
+    fireRecalc();
+  });
+  if (select.value) { loadLoyalty(); }
+})();
+</script>
 <script src="<?= e(asset('js/invoice.js')) ?>" defer></script>
 <?php endif; ?>

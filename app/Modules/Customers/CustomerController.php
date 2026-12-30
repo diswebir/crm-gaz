@@ -28,49 +28,147 @@ final class CustomerController
         $q = trim(PersianText::toEn((string)Request::query('q', '')));
         $channel = (string)Request::query('channel', '');
         $city = trim((string)Request::query('city', ''));
+        $type = (string)Request::query('type', '');
+        $tier = (string)Request::query('tier', '');
+        $minSpend = trim(PersianText::toEn((string)Request::query('min_spend', '')));
+        $maxSpend = trim(PersianText::toEn((string)Request::query('max_spend', '')));
+        $minOrders = trim((string)Request::query('min_orders', ''));
+        $birthMonth = (string)Request::query('birth_month', '');
+        $lastFrom = trim(PersianText::toEn((string)Request::query('last_from', '')));
+        $lastTo = trim(PersianText::toEn((string)Request::query('last_to', '')));
+        $productId = (string)Request::query('product_id', '');
         $dateFrom = trim(PersianText::toEn((string)Request::query('date_from', '')));
         $dateTo = trim(PersianText::toEn((string)Request::query('date_to', '')));
         $page = max(1, (int)Request::query('page', 1));
         $per = 20;
 
+        // Aggregate purchase figures per customer (LTV, order count, last purchase) in one join.
+        $aggJoin = "LEFT JOIN (
+            SELECT customer_id, COALESCE(SUM(grand_total), 0) AS agg_ltv, COUNT(*) AS agg_orders, MAX(created_at) AS agg_last_purchase
+            FROM invoices WHERE status = 'active' GROUP BY customer_id
+        ) agg ON agg.customer_id = c.id";
+
         [$scopeSql, $params] = Scope::customer();
-        $where = "deleted_at IS NULL AND ({$scopeSql})";
+        $where = "c.deleted_at IS NULL AND ({$scopeSql})";
         if ($q !== '') {
-            $where .= ' AND (full_name LIKE ? OR phone LIKE ? OR phone2 LIKE ? OR national_id LIKE ?)';
+            $where .= ' AND (c.full_name LIKE ? OR c.phone LIKE ? OR c.phone2 LIKE ? OR c.national_id LIKE ? OR c.economic_code LIKE ?)';
             $like = '%' . $q . '%';
-            $params = array_merge($params, [$like, $like, $like, $like]);
+            $params = array_merge($params, [$like, $like, $like, $like, $like]);
         }
         if ($channel !== '' && isset(self::CHANNEL_LABELS[$channel])) {
-            $where .= ' AND channel = ?';
+            $where .= ' AND c.channel = ?';
             $params[] = $channel;
         }
         if ($city !== '') {
-            $where .= ' AND city = ?';
+            $where .= ' AND c.city = ?';
             $params[] = $city;
+        }
+        if ($type === 'individual' || $type === 'organization') {
+            $where .= ' AND c.type = ?';
+            $params[] = $type;
+        }
+        if ($minSpend !== '' && is_numeric($minSpend)) {
+            $where .= ' AND COALESCE(agg.agg_ltv, 0) >= ?';
+            $params[] = (int)$minSpend;
+        }
+        if ($maxSpend !== '' && is_numeric($maxSpend)) {
+            $where .= ' AND COALESCE(agg.agg_ltv, 0) <= ?';
+            $params[] = (int)$maxSpend;
+        }
+        if ($minOrders !== '' && is_numeric($minOrders) && (int)$minOrders > 0) {
+            $where .= ' AND COALESCE(agg.agg_orders, 0) >= ?';
+            $params[] = (int)$minOrders;
+        }
+        [$lFrom, $lTo] = $this->jalaliRangeToUtc($lastFrom, $lastTo);
+        if ($lFrom !== null) {
+            $where .= ' AND agg.agg_last_purchase >= ?';
+            $params[] = $lFrom;
+        }
+        if ($lTo !== null) {
+            $where .= ' AND agg.agg_last_purchase < ?';
+            $params[] = $lTo;
+        }
+        if ($productId !== '' && ctype_digit($productId)) {
+            $where .= ' AND EXISTS (SELECT 1 FROM invoices i JOIN invoice_items ii ON ii.invoice_id = i.id WHERE i.customer_id = c.id AND i.status = \'active\' AND ii.product_id = ?)';
+            $params[] = (int)$productId;
         }
         [$fromUtc, $toUtc] = $this->jalaliRangeToUtc($dateFrom, $dateTo);
         if ($fromUtc !== null) {
-            $where .= ' AND created_at >= ?';
+            $where .= ' AND c.created_at >= ?';
             $params[] = $fromUtc;
         }
         if ($toUtc !== null) {
-            $where .= ' AND created_at < ?';
+            $where .= ' AND c.created_at < ?';
             $params[] = $toUtc;
         }
 
-        $total = (int)Database::val("SELECT COUNT(*) FROM customers WHERE {$where}", $params);
-        $customers = Database::all(
-            "SELECT c.*, u.full_name AS assigned_name FROM customers c LEFT JOIN users u ON u.id = c.assigned_to
-             WHERE {$where} ORDER BY c.id DESC LIMIT {$per} OFFSET " . (($page - 1) * $per),
-            $params
-        );
+        $baseSelect = "SELECT c.*, u.full_name AS assigned_name, agg.agg_ltv, agg.agg_orders, agg.agg_last_purchase
+            FROM customers c
+            LEFT JOIN users u ON u.id = c.assigned_to
+            {$aggJoin}
+            WHERE {$where}";
+
+        // Tier & birth-month filters are computed from app-side calendars, so they are
+        // applied in PHP over the SQL-filtered set, then paginated in memory.
+        $tiers = \App\Support\Loyalty::tiers();
+        $needsPhpFilter = ($tier !== '' && ctype_digit($tier)) || ($birthMonth !== '' && ctype_digit($birthMonth));
+
+        if ($needsPhpFilter) {
+            $rows = Database::all($baseSelect . ' ORDER BY c.id DESC', $params);
+            $rows = array_values(array_filter($rows, static function (array $row) use ($tier, $birthMonth, $tiers): bool {
+                if ($tier !== '' && ctype_digit($tier)) {
+                    $ltv = (int)($row['agg_ltv'] ?? 0);
+                    $orders = (int)($row['agg_orders'] ?? 0);
+                    $rowTier = \App\Support\Loyalty::pick($tiers, $ltv, $orders);
+                    if ($rowTier === null || (string)$rowTier['id'] !== (string)$tier) {
+                        return false;
+                    }
+                }
+                if ($birthMonth !== '' && ctype_digit($birthMonth) && !empty($row['birth_date'])) {
+                    $j = \App\Support\Jalali::fromGregorianDate(new \DateTimeImmutable($row['birth_date'], new \DateTimeZone('UTC')));
+                    if ((int)$j['jm'] !== (int)$birthMonth) {
+                        return false;
+                    }
+                } elseif ($birthMonth !== '' && ctype_digit($birthMonth)) {
+                    return false;
+                }
+                return true;
+            }));
+            $total = count($rows);
+            $customers = array_slice($rows, ($page - 1) * $per, $per);
+        } else {
+            $total = (int)Database::val("SELECT COUNT(*) FROM customers c {$aggJoin} WHERE {$where}", $params);
+            $customers = Database::all($baseSelect . ' ORDER BY c.id DESC LIMIT ' . $per . ' OFFSET ' . (($page - 1) * $per), $params);
+        }
+
+        // Attach computed tier + totals for display.
+        foreach ($customers as &$row) {
+            $ltv = (int)($row['agg_ltv'] ?? 0);
+            $orders = (int)($row['agg_orders'] ?? 0);
+            $row['agg_ltv'] = $ltv;
+            $row['tier'] = \App\Support\Loyalty::pick($tiers, $ltv, $orders);
+        }
+        unset($row);
+
         $cities = array_column(Database::all('SELECT DISTINCT city FROM customers WHERE city IS NOT NULL AND city <> \'\' ORDER BY city'), 'city');
+        $products = Database::all('SELECT id, name FROM products WHERE deleted_at IS NULL AND is_active = 1 ORDER BY name');
         View::render('customers/index', [
             'customers' => $customers,
             'cities' => $cities,
+            'products' => $products,
+            'tiers' => $tiers,
             'q' => $q,
             'channel' => $channel,
             'city' => $city,
+            'type' => $type,
+            'tier' => $tier,
+            'minSpend' => $minSpend,
+            'maxSpend' => $maxSpend,
+            'minOrders' => $minOrders,
+            'birthMonth' => $birthMonth,
+            'lastFrom' => $lastFrom,
+            'lastTo' => $lastTo,
+            'productId' => $productId,
             'dateFrom' => $dateFrom,
             'dateTo' => $dateTo,
             'page' => $page,
@@ -163,6 +261,26 @@ final class CustomerController
         redirect('/customers/' . $id);
     }
 
+    /** GET /customers/{id}/loyalty → JSON tier + discount (RBAC-scoped). */
+    public function loyaltyJson(string $id): void
+    {
+        Auth::requireLogin();
+        $customer = $this->findScoped((int)$id);
+        $cid = (int)$customer['id'];
+        $ltv = (int)Database::val("SELECT COALESCE(SUM(grand_total),0) FROM invoices WHERE customer_id = ? AND status = 'active'", [$cid]);
+        $orders = (int)Database::val("SELECT COUNT(*) FROM invoices WHERE customer_id = ? AND status = 'active'", [$cid]);
+        $progress = \App\Support\Loyalty::progress($ltv, $orders);
+        $current = $progress['current'];
+        \App\Core\Response::json([
+            'ok' => true,
+            'ltv' => $ltv,
+            'orders' => $orders,
+            'tier' => $current['name_fa'] ?? null,
+            'tier_color' => $current['color'] ?? null,
+            'discount_pct' => isset($current['discount_pct']) && $current['discount_pct'] !== null ? (float)$current['discount_pct'] : null,
+        ]);
+    }
+
     public function show(string $id): void
     {
         Auth::requireLogin();
@@ -182,7 +300,9 @@ final class CustomerController
             [$customerId]
         );
         $assigned = $customer['assigned_to'] ? Database::row('SELECT id, full_name FROM users WHERE id = ?', [(int)$customer['assigned_to']]) : null;
+        $loyalty = \App\Support\Loyalty::progress($ltv, $invoiceCount);
         View::render('customers/show', [
+            'loyalty' => $loyalty,
             'customer' => $customer,
             'invoiceCount' => $invoiceCount,
             'ltv' => $ltv,

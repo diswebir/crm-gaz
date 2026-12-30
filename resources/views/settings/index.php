@@ -101,7 +101,40 @@ $logoDark = ($val('brand_logo_dark') !== '' ? $val('brand_logo_dark') : '');
   </div>
 
   <div class="card span-2">
-    <h2 class="card-title">③ ظاهر پیش‌فرض سامانه</h2>
+    <h2 class="card-title">④ سطوح وفاداری مشتریان (FR-06)</h2>
+    <p class="muted small" style="margin-top:-6px">سطح مشتری از مجموع خرید یا تعداد فاکتور (هرکدام زودتر) خودکار محاسبه می‌شود؛ ردیف خالی = سطح جدید. ترتیب ردیف‌ها = ترتیب سطوح.</p>
+    <form method="post" action="<?= e(url('/settings')) ?>">
+      <?= Csrf::field() ?>
+      <input type="hidden" name="section" value="loyalty">
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>نام سطح</th><th>حداقل مجموع خرید</th><th>حداقل فاکتور</th><th>تخفیف٪ (خالی = ندارد)</th><th>رنگ</th></tr></thead>
+          <tbody>
+            <?php $tierRows = ($loyaltyTiers ?? []); for ($i = 0; $i < count($tierRows) + 1; $i++): $t = $tierRows[$i] ?? null; ?>
+            <tr>
+              <td><input class="input" name="tier_name[]" value="<?= e($t['name_fa'] ?? '') ?>" placeholder="<?= $t === null ? 'سطح جدید…' : '' ?>" maxlength="60"></td>
+              <td><input class="input" name="tier_min_spend[]" value="<?= $t ? (int)$t['min_spend'] : '' ?>" dir="ltr" style="text-align:left" inputmode="numeric" placeholder="0"></td>
+              <td><input class="input" name="tier_min_orders[]" value="<?= $t ? (int)$t['min_orders'] : '' ?>" dir="ltr" style="text-align:left" inputmode="numeric" placeholder="0"></td>
+              <td><input class="input" name="tier_discount_pct[]" value="<?= $t && $t['discount_pct'] !== null ? e(rtrim(rtrim(number_format((float)$t['discount_pct'], 2), '0'), '.')) : '' ?>" dir="ltr" style="text-align:left" inputmode="decimal" placeholder="—"></td>
+              <td>
+                <select class="input" name="tier_color[]">
+                  <?php foreach (['amber' => 'برنزی/کهربایی', 'slate' => 'خاکستری سرمه‌ای', 'saffron' => 'زعفرانی', 'pistachio' => 'سبز', 'turquoise' => 'فیروزه‌ای'] as $ck => $cl): ?>
+                    <option value="<?= e($ck) ?>" <?= ($t['color'] ?? 'slate') === $ck ? 'selected' : '' ?>><?= e($cl) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </td>
+            </tr>
+            <?php endfor; ?>
+          </tbody>
+        </table>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">ذخیره سطوح</button></div>
+      <span class="hint">هشدار: با ذخیره، سطوح قبلی جایگزین می‌شوند؛ فیلترهای لول براساس id به‌روز می‌شوند.</span>
+    </form>
+  </div>
+
+  <div class="card span-2">
+    <h2 class="card-title">⑤ ظاهر پیش‌فرض سامانه</h2>
     <form method="post" action="<?= e(url('/settings')) ?>">
       <?= Csrf::field() ?>
       <input type="hidden" name="section" value="theme">

@@ -34,6 +34,34 @@ $editable = Rbac::can('customers.edit_own') || Rbac::can('customers.edit_all');
   <div class="kpi-card"><div class="kpi-card__label">مدت همکاری</div><div class="kpi-card__value" style="font-size:1.05rem"><?= e($membership) ?></div></div>
 </div>
 
+<div class="card loyalty-card" style="margin-bottom:var(--space-4)">
+  <div class="flex-between" style="gap:var(--space-3);flex-wrap:wrap">
+    <div>
+      <div class="muted small" style="margin-bottom:4px">سطح وفاداری (بر اساس مجموع خرید)</div>
+      <?php if ($loyalty && $loyalty['current']): ?>
+        <span class="tier-badge tier-<?= e($loyalty['current']['color']) ?>"><?= e($loyalty['current']['name_fa']) ?></span>
+        <?php if ($loyalty['current']['discount_pct'] !== null): ?>
+          <span class="muted small" style="margin-inline-start:8px">تخفیف لول: <?= fa_digits(rtrim(rtrim(number_format((float)$loyalty['current']['discount_pct'], 2), '0'), '.')) ?>٪</span>
+        <?php endif; ?>
+      <?php else: ?>
+        <span class="muted">ثبت نشده</span>
+      <?php endif; ?>
+    </div>
+    <?php if ($loyalty && $loyalty['next']): ?>
+    <div style="min-width:240px;flex:1;max-width:420px">
+      <div class="flex-between small muted" style="margin-bottom:4px">
+        <span>پیشرفت تا «<?= e($loyalty['next']['name_fa']) ?>»</span>
+        <span><?= fa_digits($loyalty['pct']) ?>٪</span>
+      </div>
+      <div class="progress" role="progressbar" aria-valuenow="<?= (int)$loyalty['pct'] ?>" aria-valuemin="0" aria-valuemax="100"><i style="width:<?= (int)$loyalty['pct'] ?>%"></i></div>
+      <div class="muted small" style="margin-top:6px">تا سطح بعد: <?= fa_money($loyalty['remain_amount']) ?> یا <?= fa_digits($loyalty['remain_orders']) ?> فاکتور دیگر</div>
+    </div>
+    <?php elseif ($loyalty && $loyalty['current']): ?>
+    <div class="badge badge-active" style="align-self:center">بالاترین سطح 🎉</div>
+    <?php endif; ?>
+  </div>
+</div>
+
 <div class="dashboard-columns">
   <div>
     <div class="card" style="margin-bottom:var(--space-4)">

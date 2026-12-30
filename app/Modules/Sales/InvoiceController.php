@@ -265,6 +265,9 @@ final class InvoiceController
         }
 
         Audit::log('invoice.create', 'invoice', $invoiceId, ['number' => Database::val('SELECT number FROM invoices WHERE id = ?', [$invoiceId])]);
+        if (Request::input('loyalty_discount_applied') === '1' && $discountType === 'percent' && $discountValue > 0) {
+            Audit::log('loyalty.discount', 'invoice', $invoiceId, ['percent' => $discountValue, 'customer_id' => $customerId]);
+        }
         Session::flash('success', 'فاکتور با موفقیت صادر شد.');
         redirect('/sales/invoices/' . $invoiceId);
     }

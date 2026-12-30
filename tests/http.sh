@@ -98,4 +98,17 @@ curl -sc "$JAR" -sb "$JAR" -s "$BASE/search/suggest?q=%DA%A9%D8%B2" -o /tmp/sugg
 grep -q '"results"' /tmp/suggest.json || fail "suggest JSON invalid"
 echo "OK   GET /search/suggest"
 
+# 7b. Phase-2 pages render: customers with advanced filters + loyalty JSON + settings
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/customers?min_orders=1&type=individual&tier=" -o /tmp/customers.html || fail "GET /customers advanced filters"
+grep -q 'مشتریان' /tmp/customers.html || fail "customers page missing marker"
+echo "OK   GET /customers (advanced filters)"
+
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/customers/$CID/loyalty" -o /tmp/loyalty.json || fail "GET loyalty JSON"
+grep -q '"ok":true' /tmp/loyalty.json || fail "loyalty JSON invalid"
+echo "OK   GET /customers/{id}/loyalty"
+
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/settings" -o /tmp/settings.html || fail "GET /settings"
+grep -q 'سطوح وفاداری' /tmp/settings.html || fail "settings missing loyalty section"
+echo "OK   GET /settings (loyalty tiers)"
+
 echo "=== HTTP smoke test: ALL GREEN"

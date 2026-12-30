@@ -22,6 +22,7 @@ final class SettingsController
         View::render('settings/index', [
             'settings' => Settings::all(),
             'themes' => ['pistachio', 'saffron', 'turquoise', 'slate', 'charcoal'],
+            'loyaltyTiers' => \App\Support\Loyalty::tiers(),
         ]);
     }
 
@@ -43,6 +44,22 @@ final class SettingsController
             }
             $phone = PersianText::normalizePhone((string)Request::input('brand_phone', ''));
             Settings::set('brand_phone', $phone);
+        } elseif ($section === 'loyalty') {
+            $rows = $this->validatedLoyaltyRows();
+            if (is_string($rows)) {
+                Session::flash('error', $rows);
+                redirect('/settings');
+            }
+            Database::tx(static function () use ($rows) {
+                Database::execute('DELETE FROM loyalty_tiers');
+                foreach ($rows as $r) {
+                    Database::insert(
+                        'INSERT INTO loyalty_tiers (name_fa, min_spend, min_orders, discount_pct, color, sort_order, created_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?)',
+                        [$r['name_fa'], $r['min_spend'], $r['min_orders'], $r['discount_pct'], $r['color'], $r['sort_order'], Clock::nowUtcString()]
+                    );
+                }
+            });
         } elseif ($section === 'theme') {
             $theme = (string)Request::input('default_theme', 'pistachio');
             if (in_array($theme, ['pistachio', 'saffron', 'turquoise', 'slate', 'charcoal'], true)) {
@@ -60,6 +77,42 @@ final class SettingsController
         Audit::log('settings.update', 'settings', $section, []);
         Session::flash('success', 'تنظیمات ذخیره شد.');
         redirect('/settings');
+    }
+
+    /** @return array<int,array<string,mixed>>|string */
+    private function validatedLoyaltyRows(): array|string
+    {
+        $names = (array)($_POST['tier_name'] ?? []);
+        $spends = (array)($_POST['tier_min_spend'] ?? []);
+        $orders = (array)($_POST['tier_min_orders'] ?? []);
+        $discounts = (array)($_POST['tier_discount_pct'] ?? []);
+        $colors = (array)($_POST['tier_color'] ?? []);
+        $rows = [];
+        foreach ($names as $i => $rawName) {
+            $name = trim((string)$rawName);
+            if ($name === '') {
+                continue; // blank row = skipped (lets the UI offer an empty "new tier" row)
+            }
+            if (mb_strlen($name) > 60) {
+                return 'نام هر سطح حداکثر ۶۰ کاراکتر است.';
+            }
+            $minSpend = (int)PersianText::toEn((string)($spends[$i] ?? '0'));
+            $minOrders = (int)PersianText::toEn((string)($orders[$i] ?? '0'));
+            if ($minSpend < 0 || $minOrders < 0) {
+                return 'آستانه‌های سطح نمی‌توانند منفی باشند.';
+            }
+            $discRaw = trim(PersianText::toEn((string)($discounts[$i] ?? '')));
+            $discount = $discRaw === '' ? null : max(0.0, min(100.0, (float)$discRaw));
+            $color = preg_replace('/[^a-z_]/', '', strtolower((string)($colors[$i] ?? 'slate'))) ?: 'slate';
+            if (!in_array($color, ['amber', 'slate', 'saffron', 'pistachio', 'turquoise'], true)) {
+                $color = 'slate';
+            }
+            $rows[] = ['name_fa' => $name, 'min_spend' => $minSpend, 'min_orders' => $minOrders, 'discount_pct' => $discount, 'color' => $color, 'sort_order' => count($rows) + 1];
+        }
+        if ($rows === []) {
+            return 'حداقل یک سطح وفاداری باید تعریف شود.';
+        }
+        return $rows;
     }
 
     /** Persist the per-user theme preference (called via fetch from the topbar). */

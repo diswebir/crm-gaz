@@ -10,6 +10,17 @@
 /** @var int $pages */
 /** @var int $total */
 /** @var array $channelLabels */
+/** @var array $tiers */
+/** @var array $products */
+/** @var string $tier */
+/** @var string $type */
+/** @var string $minSpend */
+/** @var string $maxSpend */
+/** @var string $minOrders */
+/** @var string $birthMonth */
+/** @var string $lastFrom */
+/** @var string $lastTo */
+/** @var string $productId */
 use App\Core\Rbac;
 use App\Core\Csrf;
 use App\Core\Auth;
@@ -39,20 +50,60 @@ $viewAll = Rbac::can('customers.view_all') || Rbac::can('customers.view_own');
       <?php foreach ($cities as $c): ?><option value="<?= e($c) ?>" <?= $city === $c ? 'selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?>
     </select>
   </label>
+  <label class="field"><span>نوع</span>
+    <select class="input" name="type">
+      <option value="">همه</option>
+      <option value="individual" <?= $type === 'individual' ? 'selected' : '' ?>>حقیقی</option>
+      <option value="organization" <?= $type === 'organization' ? 'selected' : '' ?>>حقوقی / سازمانی</option>
+    </select>
+  </label>
+  <label class="field"><span>لول وفاداری</span>
+    <select class="input" name="tier">
+      <option value="">همه سطوح</option>
+      <?php foreach ($tiers as $t): ?><option value="<?= (int)$t['id'] ?>" <?= (string)$tier === (string)$t['id'] ? 'selected' : '' ?>><?= e($t['name_fa']) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <label class="field"><span>مجموع خرید از</span>
+    <input class="input" type="text" name="min_spend" value="<?= e($minSpend) ?>" dir="ltr" style="text-align:left" inputmode="numeric" placeholder="مثلاً 100000000">
+  </label>
+  <label class="field"><span>تا</span>
+    <input class="input" type="text" name="max_spend" value="<?= e($maxSpend) ?>" dir="ltr" style="text-align:left" inputmode="numeric" placeholder="مثلاً 2000000000">
+  </label>
+  <label class="field"><span>حداقل تعداد فاکتور</span>
+    <input class="input" type="number" name="min_orders" value="<?= e($minOrders) ?>" dir="ltr" style="text-align:left" min="0" placeholder="0">
+  </label>
+  <label class="field"><span>ماه تولد <span class="muted small">(جلالی)</span></span>
+    <select class="input" name="birth_month">
+      <option value="">همه ماه‌ها</option>
+      <?php foreach (\App\Support\Jalali::MONTHS_FA as $i => $m): ?><option value="<?= $i + 1 ?>" <?= (string)$birthMonth === (string)($i + 1) ? 'selected' : '' ?>><?= e($m) ?></option><?php endforeach; ?>
+    </select>
+  </label>
+  <label class="field"><span>آخرین خرید از <span class="muted small">(جلالی)</span></span>
+    <input class="input" type="text" name="last_from" value="<?= e($lastFrom) ?>" dir="ltr" style="text-align:left" placeholder="1404/07/01" inputmode="numeric">
+  </label>
+  <label class="field"><span>تا آخرین خرید <span class="muted small">(جلالی)</span></span>
+    <input class="input" type="text" name="last_to" value="<?= e($lastTo) ?>" dir="ltr" style="text-align:left" placeholder="1404/12/29" inputmode="numeric">
+  </label>
+  <label class="field"><span>محصول خریداری‌شده</span>
+    <select class="input" name="product_id">
+      <option value="">همه محصولات</option>
+      <?php foreach ($products as $p): ?><option value="<?= (int)$p['id'] ?>" <?= (string)$productId === (string)$p['id'] ? 'selected' : '' ?>><?= e($p['name']) ?></option><?php endforeach; ?>
+    </select>
+  </label>
   <label class="field"><span>ثبت از تاریخ <span class="muted small">(جلالی)</span></span>
     <input class="input" type="text" name="date_from" value="<?= e($dateFrom) ?>" dir="ltr" style="text-align:left" placeholder="1404/01/01" inputmode="numeric">
   </label>
   <label class="field"><span>تا تاریخ</span>
     <input class="input" type="text" name="date_to" value="<?= e($dateTo) ?>" dir="ltr" style="text-align:left" placeholder="1404/12/29" inputmode="numeric">
   </label>
-  <div class="field"><span>&nbsp;</span><button class="btn btn-ghost" type="submit">فیلتر</button></div>
+  <div class="field"><span>&nbsp;</span><button class="btn btn-ghost" type="submit">فیلتر</button> <a class="btn btn-ghost" href="<?= e(url('/customers')) ?>">پاک‌سازی</a></div>
 </form>
 
 <div class="table-wrap">
   <table class="table">
-    <thead><tr><th>نام</th><th>موبایل</th><th>شهر</th><th>کانال</th><th>فروشنده اختصاص‌داده</th><th>عضویت</th><th></th></tr></thead>
+    <thead><tr><th>نام</th><th>موبایل</th><th>شهر</th><th>کانال</th><th>فروشنده اختصاص‌داده</th><th>لول</th><th>مجموع خرید</th><th>عضویت</th><th></th></tr></thead>
     <tbody>
-      <?php if (!$customers): ?><tr class="empty-row"><td colspan="7">مشتری‌ای با این فیلتر یافت نشد.</td></tr><?php endif; ?>
+      <?php if (!$customers): ?><tr class="empty-row"><td colspan="9">مشتری‌ای با این فیلتر یافت نشد.</td></tr><?php endif; ?>
       <?php foreach ($customers as $c): ?>
         <tr>
           <td><a href="<?= e(url('/customers/' . $c['id'])) ?>"><b><?= e($c['full_name']) ?></b></a>
@@ -62,6 +113,8 @@ $viewAll = Rbac::can('customers.view_all') || Rbac::can('customers.view_own');
           <td><?= e($c['city'] ?? '—') ?></td>
           <td><span class="badge badge-<?= e($c['channel']) ?>"><?= e($channelLabels[$c['channel']] ?? $c['channel']) ?></span></td>
           <td><?= e($c['assigned_name'] ?? '—') ?></td>
+          <td><?php if (!empty($c['tier'])): ?><span class="tier-badge tier-<?= e($c['tier']['color']) ?>"><?= e($c['tier']['name_fa']) ?></span><?php else: ?><span class="muted">—</span><?php endif; ?></td>
+          <td dir="ltr" style="text-align:left"><?= $c['agg_ltv'] !== null ? fa_money((int)$c['agg_ltv']) : '—' ?></td>
           <td class="muted"><?= e(fa_date($c['created_at'], 'date')) ?></td>
           <td class="actions-cell"><a class="btn btn-ghost btn-sm" href="<?= e(url('/customers/' . $c['id'])) ?>">پرونده</a></td>
         </tr>
@@ -69,7 +122,7 @@ $viewAll = Rbac::can('customers.view_all') || Rbac::can('customers.view_own');
     </tbody>
   </table>
 </div>
-<?php $query = ['q' => $q, 'channel' => $channel, 'city' => $city, 'date_from' => $dateFrom, 'date_to' => $dateTo]; require __DIR__ . '/../partials/pagination.php'; ?>
+<?php $query = array_filter(['q' => $q, 'channel' => $channel, 'city' => $city, 'type' => $type, 'tier' => $tier, 'min_spend' => $minSpend, 'max_spend' => $maxSpend, 'min_orders' => $minOrders, 'birth_month' => $birthMonth, 'last_from' => $lastFrom, 'last_to' => $lastTo, 'product_id' => $productId, 'date_from' => $dateFrom, 'date_to' => $dateTo], static fn($v) => $v !== '' && $v !== null); require __DIR__ . '/../partials/pagination.php'; ?>
 
 <details class="card" style="margin-top:var(--space-4)">
   <summary style="cursor:pointer;font-weight:700">⚡ افزودن سریع مشتری (پیشخوان فروشگاه)</summary>
