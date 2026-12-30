@@ -148,7 +148,15 @@ final class BotNotificationService
         }
 
         $url = "{$baseUrl}/bot{$token}/sendMessage";
-        $res = ($this->transport)($url, ['chat_id' => $chatId, 'text' => $text]);
+        try {
+            $res = ($this->transport)($url, ['chat_id' => $chatId, 'text' => $text]);
+        } catch (\Throwable $e) {
+            // P3-T03 hardening: a throwing transport must never leak the token-bearing
+            // URL into bot_logs or jobs.last_error via the queue worker's catch-all.
+            $safeErr = str_replace($token, '[REDACTED]', $e->getMessage());
+            $this->logs->log($prov, $eventType, $chatId, 'failed', null, $preview, $safeErr, $jobId);
+            return ['ok' => false, 'error' => $safeErr];
+        }
 
         if ($res['ok']) {
             $this->logs->log($prov, $eventType, $chatId, 'sent', $res['status'], $preview, null, $jobId);

@@ -42,32 +42,76 @@ final class LoyaltyService
         $orders = (int) ($agg['cnt'] ?? 0);
         $spend = (int) ($agg['total'] ?? 0);
 
-        $tiers = $this->tiers->listActive();
-        $matchedId = null;
-        $bestPriority = PHP_INT_MIN;
-        foreach ($tiers as $t) {
-            $minSpend = (int) $t['min_spend'];
-            $minOrders = (int) $t['min_orders'];
-            $prio = (int) $t['priority'];
-            if ($spend >= $minSpend && $orders >= $minOrders && $prio >= $bestPriority) {
-                $bestPriority = $prio;
-                $matchedId = (int) $t['id'];
-            }
-        }
+        $matchedId = $this->resolveTierId($spend, $orders, $this->tiers->listActive());
 
         $this->db->execute('UPDATE customers SET loyalty_tier_id = ? WHERE id = ?', [$matchedId, $customerId]);
         return $matchedId;
     }
 
-    /** @param array<string, mixed> $actor */
+    /**
+     * Highest-priority active tier whose thresholds the metrics satisfy, or null.
+     *
+     * @param array<int, array<string, mixed>> $tiers
+     */
+    private function resolveTierId(int $spend, int $orders, array $tiers): ?int
+    {
+        $matchedId = null;
+        $bestPriority = PHP_INT_MIN;
+        foreach ($tiers as $t) {
+            $prio = (int) $t['priority'];
+            if ($spend >= (int) $t['min_spend'] && $orders >= (int) $t['min_orders'] && $prio >= $bestPriority) {
+                $bestPriority = $prio;
+                $matchedId = (int) $t['id'];
+            }
+        }
+        return $matchedId;
+    }
+
+    /**
+     * Batch recalculation without N+1 (P3-T05): one tier load, one grouped
+     * aggregate query, then one UPDATE per matched tier group (chunked) for
+     * rows whose tier actually changed, all inside a single write transaction.
+     *
+     * @param array<string, mixed> $actor
+     */
     public function recalculateAll(array $actor, ?Request $request = null): int
     {
-        $rows = $this->db->fetchAll('SELECT id FROM customers WHERE deleted_at IS NULL');
-        $count = 0;
+        $tiers = $this->tiers->listActive();
+        $rows = $this->db->fetchAll(
+            "SELECT c.id, c.loyalty_tier_id, COUNT(i.id) AS orders, COALESCE(SUM(i.grand_total), 0) AS spend
+             FROM customers c
+             LEFT JOIN invoices i
+               ON i.customer_id = c.id AND i.deleted_at IS NULL
+              AND i.doc_type = 'invoice' AND i.status = 'finalized'
+             WHERE c.deleted_at IS NULL
+             GROUP BY c.id, c.loyalty_tier_id"
+        );
+
+        /** @var array<int, array<int, int>> $groups matched tier id (0 = null) => customer ids */
+        $groups = [];
         foreach ($rows as $r) {
-            $this->recalculateForCustomer((int) $r['id']);
-            $count++;
+            $matchedId = $this->resolveTierId((int) $r['spend'], (int) $r['orders'], $tiers);
+            $currentId = $r['loyalty_tier_id'] === null ? null : (int) $r['loyalty_tier_id'];
+            if ($matchedId !== $currentId) {
+                $groups[$matchedId ?? 0][] = (int) $r['id'];
+            }
         }
+
+        $db = $this->db;
+        $db->writeTransaction(static function () use ($db, $groups): void {
+            foreach ($groups as $tierKey => $ids) {
+                foreach (array_chunk($ids, 400) as $chunk) {
+                    $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+                    if ($tierKey === 0) {
+                        $db->execute("UPDATE customers SET loyalty_tier_id = NULL WHERE id IN ({$placeholders})", $chunk);
+                    } else {
+                        $db->execute("UPDATE customers SET loyalty_tier_id = ? WHERE id IN ({$placeholders})", [$tierKey, ...$chunk]);
+                    }
+                }
+            }
+        });
+
+        $count = count($rows);
         $this->audit->log($actor, 'loyalty.recalculated', 'loyalty_tier', null, null, ['customers' => $count], $request);
         return $count;
     }

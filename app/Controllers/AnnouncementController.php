@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Digits;
+use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
 use App\Core\Jalali;
 use App\Core\Request;
@@ -110,7 +111,9 @@ final class AnnouncementController
     {
         $actor = $this->auth->user();
         $id = (int) $request->param('id');
-        $this->announcements->markRead($id, (int) $actor['id']);
+        if (!$this->announcements->markRead($id, (int) $actor['id'])) {
+            throw new NotFoundException('اعلان مورد نظر یافت نشد.');
+        }
         return Response::redirect($request->basePath() . '/announcements', 302);
     }
 

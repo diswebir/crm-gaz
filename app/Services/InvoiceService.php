@@ -6,7 +6,6 @@ namespace App\Services;
 
 use App\Core\Database;
 use App\Core\Digits;
-use App\Core\Exceptions\AuthorizationException;
 use App\Core\Exceptions\ConflictException;
 use App\Core\Exceptions\NotFoundException;
 use App\Core\Exceptions\ValidationException;
@@ -230,7 +229,7 @@ final class InvoiceService
             throw new NotFoundException('مشتری انتخاب‌شده یافت نشد.');
         }
         if (!$this->customerPolicy->canCreateInvoiceFor($actor, $customer)) {
-            throw new AuthorizationException('شما مجاز به صدور فاکتور برای مشتری این کارشناس نیستید.');
+            throw new NotFoundException('مشتری انتخاب‌شده یافت نشد.'); // P3-T01: privacy-safe cross-owner denial
         }
 
         $docType = trim((string) ($data['doc_type'] ?? 'invoice'));
@@ -360,7 +359,7 @@ final class InvoiceService
             throw new NotFoundException('پیش‌فاکتور مورد نظر یافت نشد.');
         }
         if (!$this->invoicePolicy->canEdit($actor, $existing)) {
-            throw new AuthorizationException('شما مجوز ویرایش این پیش‌فاکتور را ندارید.');
+            throw new NotFoundException('پیش‌فاکتور مورد نظر یافت نشد.'); // P3-T01: privacy-safe cross-owner denial
         }
         if ($existing['doc_type'] !== 'proforma' || $existing['status'] !== 'draft') {
             throw new ConflictException('تنها پیش‌فاکتورهای پیش‌نویس قابل ویرایش هستند.');
@@ -435,7 +434,7 @@ final class InvoiceService
             throw new NotFoundException('پیش‌فاکتور مورد نظر یافت نشد.');
         }
         if (!$this->invoicePolicy->canEdit($actor, $existing)) {
-            throw new AuthorizationException('شما مجوز قطعی‌سازی این پیش‌فاکتور را ندارید.');
+            throw new NotFoundException('پیش‌فاکتور مورد نظر یافت نشد.'); // P3-T01: privacy-safe cross-owner denial
         }
 
         $oldNumber = (string) $existing['invoice_number'];
@@ -612,7 +611,7 @@ final class InvoiceService
             throw new NotFoundException('فاکتور مورد نظر یافت نشد.');
         }
         if (!$this->invoicePolicy->canEdit($actor, $existing)) {
-            throw new AuthorizationException('شما مجوز ویرایش وضعیت این فاکتور را ندارید.');
+            throw new NotFoundException('فاکتور مورد نظر یافت نشد.');
         }
         if ($existing['status'] === 'cancelled') {
             throw new ConflictException('امکان تغییر وضعیت فاکتور ابطال‌شده وجود ندارد.');

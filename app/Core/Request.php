@@ -186,6 +186,31 @@ final class Request
         return mb_substr($this->header('user-agent', ''), 0, 255);
     }
 
+    /**
+     * Validate a user-supplied local redirect target (P3-T02 open-redirect hardening).
+     * Allows same-site absolute paths (optionally with query/fragment) only:
+     * rejects protocol-relative ("//host"), backslash tricks ("/\\host"),
+     * whitespace/control characters, and URL-encoded variants of the above.
+     */
+    public function safeLocalPath(string $candidate, string $fallback = '/'): string
+    {
+        $candidate = trim($candidate);
+        if ($candidate === '' || !str_starts_with($candidate, '/')) {
+            return $fallback;
+        }
+        if (str_starts_with($candidate, '//') || str_starts_with($candidate, '/\\') || str_contains($candidate, '\\')) {
+            return $fallback;
+        }
+        if (preg_match('/[\s\x00-\x1F\x7F]/', $candidate) === 1) {
+            return $fallback;
+        }
+        $decoded = rawurldecode($candidate);
+        if (str_starts_with($decoded, '//') || str_starts_with($decoded, '/\\') || str_contains($decoded, '\\')) {
+            return $fallback;
+        }
+        return $candidate;
+    }
+
     public function referer(string $fallback = '/'): string
     {
         $referer = $this->header('referer', '');
@@ -205,6 +230,10 @@ final class Request
             }
         }
         $path = $this->stripBasePath($parsed['path'], $this->basePath);
+        // Backslash path tricks ("/\\host") can be normalized to protocol-relative by browsers.
+        if (str_contains($path, '\\') || str_starts_with($path, '//')) {
+            return $fallback;
+        }
         if (!empty($parsed['query'])) {
             $path .= '?' . $parsed['query'];
         }

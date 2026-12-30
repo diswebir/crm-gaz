@@ -54,13 +54,36 @@ final class AnnouncementRepository
         );
     }
 
-    public function markRead(int $announcementId, int $userId): void
+    /**
+     * Record a read receipt only when the announcement is actually visible to
+     * the user (P3-T02 hardening); foreign/nonexistent ids return false so the
+     * controller can answer 404 instead of leaking existence or hitting an FK 500.
+     */
+    public function markRead(int $announcementId, int $userId): bool
     {
+        $roleId = $this->db->fetchColumn('SELECT role_id FROM users WHERE id = ? AND deleted_at IS NULL', [$userId]);
+        if ($roleId === false) {
+            return false;
+        }
+        $now = gmdate('Y-m-d H:i:s');
+        $visible = $this->db->fetchColumn(
+            "SELECT id FROM announcements
+             WHERE id = ? AND deleted_at IS NULL
+               AND (expires_at IS NULL OR expires_at >= ?)
+               AND (target_type = 'all'
+                    OR (target_type = 'role' AND target_role_id = ?)
+                    OR (target_type = 'user' AND target_user_id = ?))",
+            [$announcementId, $now, (int) $roleId, $userId]
+        );
+        if ($visible === false) {
+            return false;
+        }
         $ignore = $this->db->insertIgnoreKeyword();
         $this->db->execute(
             "{$ignore} INTO announcement_reads (announcement_id, user_id, read_at) VALUES (?, ?, ?)",
             [$announcementId, $userId, gmdate('Y-m-d H:i:s')]
         );
+        return true;
     }
 
     /** @return array<int, array<string, mixed>> */

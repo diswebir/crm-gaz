@@ -208,14 +208,14 @@ final class InvoiceLifecycleAndSecurityTest extends DatabaseTestCase
         $custA = $custSvc->create($repA, ['customer_type' => 'individual', 'full_name' => 'حقیقی الف', 'channel' => 'in_person', 'phone' => '09121000001']);
         $custB = $custSvc->create($repB, ['customer_type' => 'individual', 'full_name' => 'حقیقی ب', 'channel' => 'in_person', 'phone' => '09121000002']);
 
-        // Rep A cannot create invoice for Rep B's customer (403)
+        // Rep A cannot create invoice for Rep B's customer (404, privacy-safe per P3-T01 audit)
         $rCross = $appA->handle(new Request('POST', '/invoices', post: [
             '_token' => $tokA,
             'customer_id' => $custB['id'],
             'doc_type' => 'invoice',
             'items' => [['product_id' => $p['id'], 'quantity' => 1]],
         ], server: ['HTTP_ACCEPT' => 'application/json']));
-        $this->assertSame(403, $rCross->status());
+        $this->assertSame(404, $rCross->status());
 
         // Forging tax_percent=9 on individual customer -> 422
         $rTax = $appA->handle(new Request('POST', '/invoices', post: [

@@ -189,8 +189,8 @@ final class StaffController
         }
 
         $this->session->flash('success', Digits::toPersian($res['count']) . ' مشتری با موفقیت منتقل شد.');
-        $returnTo = trim((string) $request->input('return_to', ''));
-        if ($returnTo !== '' && str_starts_with($returnTo, '/') && !str_starts_with($returnTo, '//')) {
+        $returnTo = $request->safeLocalPath((string) $request->input('return_to', ''), '');
+        if ($returnTo !== '') {
             return Response::redirect($request->basePath() . $returnTo, 302);
         }
         return Response::redirect($request->basePath() . '/customers', 302);

@@ -73,9 +73,17 @@
 
 ---
 
-## Phase 3 — دیباگ جامع، QA، ممیزی امنیتی و پولیش نهایی (`PLANNED — JIT`)
+## Phase 3 — دیباگ جامع، QA، ممیزی امنیتی و پولیش نهایی (`DONE — 7 / 7`)
 
-*(فایل‌های تسک در `docs/tasks/phase-3-qa/` پس از تأیید فاز ۲ تولید می‌شوند.)*
+*(فایل‌های تسک پس از تأیید فاز ۲ در `docs/tasks/phase-3-qa/` تولید شدند.)*
+
+- [x] [`P3-T01`](./tasks/phase-3-qa/P3-T01-rbac-idor-penetration-audit.md) — RBAC & IDOR Penetration Audit (HTTP-level)
+- [x] [`P3-T02`](./tasks/phase-3-qa/P3-T02-security-hardening-audit.md) — Security Hardening Audit (CSRF/XSS/SQLi/Upload/Install Lock/Open Redirect)
+- [x] [`P3-T03`](./tasks/phase-3-qa/P3-T03-edge-cases-resilience.md) — Edge Cases & Resilience
+- [x] [`P3-T04`](./tasks/phase-3-qa/P3-T04-ui-contrast-localization-audit.md) — UI/UX, RTL/Responsive & 10-Theme WCAG Contrast Audit
+- [x] [`P3-T05`](./tasks/phase-3-qa/P3-T05-performance-n-plus-one-indexes.md) — Performance Audit (N+1 Elimination, Index Verification)
+- [x] [`P3-T06`](./tasks/phase-3-qa/P3-T06-e2e-cross-module-regression.md) — Full E2E Cross-Module Regression
+- [x] [`P3-T07`](./tasks/phase-3-qa/P3-T07-final-docs-cpanel-zip-gate.md) — Final Documentation, cPanel ZIP Rebuild & Release Gate
 
 - تست رگرسیون E2E کامل روی تمام جریان‌های کاری و تعامل بین ماژول‌ها.
 - **ممیزی امنیتی و تست نفوذ RBAC/IDOR:** بررسی عملی عدم دسترسی فروشنده به داده دیگران در تمامی مسیرها (نمایش، ویرایش، جستجو، خروجی، PDF، چاپ، آپلود خصوصی)، قفل ویزارد، رمزنگاری کلیدها، SQLi/XSS/CSRF، Rate Limiting، و محافظت `.htaccess`.

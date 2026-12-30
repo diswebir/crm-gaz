@@ -59,10 +59,7 @@ final class FinanceController
         $id = (int) $request->param('id');
         $invoiceId = $this->finance->markInstallmentPaid($actor, $id, trim((string) $request->input('notes', '')), $request);
         $this->session->flash('success', 'قسط پرداخت و مبلغ پرداختی فاکتور به‌روزرسانی شد.');
-        $returnTo = (string) $request->input('return_to', '/invoices/' . $invoiceId);
-        if (!str_starts_with($returnTo, '/') || str_starts_with($returnTo, '//')) {
-            $returnTo = '/invoices/' . $invoiceId;
-        }
+        $returnTo = $request->safeLocalPath((string) $request->input('return_to', ''), '/invoices/' . $invoiceId);
         return Response::redirect($request->basePath() . $returnTo, 302);
     }
 
@@ -82,10 +79,7 @@ final class FinanceController
         $status = trim((string) $request->input('status', ''));
         $invoiceId = $this->finance->updateCheckStatus($actor, $id, $status, $request);
         $this->session->flash('success', 'وضعیت چک به‌روزرسانی شد.');
-        $returnTo = (string) $request->input('return_to', '/invoices/' . $invoiceId);
-        if (!str_starts_with($returnTo, '/') || str_starts_with($returnTo, '//')) {
-            $returnTo = '/invoices/' . $invoiceId;
-        }
+        $returnTo = $request->safeLocalPath((string) $request->input('return_to', ''), '/invoices/' . $invoiceId);
         return Response::redirect($request->basePath() . $returnTo, 302);
     }
 

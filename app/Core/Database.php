@@ -17,6 +17,7 @@ final class Database
 {
     private readonly string $driver;
     private int $transactionDepth = 0;
+    private int $queryCount = 0;
     private bool $rawSqliteTransaction = false;
 
     public function __construct(private readonly PDO $pdo)
@@ -117,8 +118,24 @@ final class Database
     }
 
     /** @param array<int|string, mixed> $params */
+    /**
+     * Number of prepared statements executed through query() since construction
+     * or the last resetQueryCount() call (P3-T05 performance instrumentation).
+     * fetchOne/fetchAll/fetchColumn/execute all funnel through query().
+     */
+    public function queryCount(): int
+    {
+        return $this->queryCount;
+    }
+
+    public function resetQueryCount(): void
+    {
+        $this->queryCount = 0;
+    }
+
     public function query(string $sql, array $params = []): PDOStatement
     {
+        $this->queryCount++;
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
         return $stmt;

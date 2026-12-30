@@ -16,7 +16,6 @@ use App\Policies\AuthorizationService;
 use App\Policies\CustomerPolicy;
 use App\Repositories\CustomerRepository;
 use App\Repositories\CustomerTagRepository;
-use App\Repositories\FinanceRepository;
 use App\Repositories\FollowupRepository;
 use App\Repositories\LoyaltyTierRepository;
 use App\Repositories\OrganizationRepository;

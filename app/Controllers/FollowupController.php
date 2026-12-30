@@ -70,10 +70,7 @@ final class FollowupController
         $outcome = trim((string) $request->input('outcome', ''));
         $customerId = $this->followups->complete($actor, $id, $outcome, $request);
         $this->session->flash('success', 'پیگیری به عنوان انجام‌شده علامت‌گذاری شد.');
-        $returnTo = (string) $request->input('return_to', '/customers/' . $customerId);
-        if (!str_starts_with($returnTo, '/') || str_starts_with($returnTo, '//')) {
-            $returnTo = '/followups';
-        }
+        $returnTo = $request->safeLocalPath((string) $request->input('return_to', ''), '/followups');
         return Response::redirect($request->basePath() . $returnTo, 302);
     }
 
@@ -83,10 +80,7 @@ final class FollowupController
         $id = (int) $request->param('id');
         $customerId = $this->followups->delete($actor, $id, $request);
         $this->session->flash('success', 'پیگیری حذف شد.');
-        $returnTo = (string) $request->input('return_to', '/customers/' . $customerId);
-        if (!str_starts_with($returnTo, '/') || str_starts_with($returnTo, '//')) {
-            $returnTo = '/followups';
-        }
+        $returnTo = $request->safeLocalPath((string) $request->input('return_to', ''), '/followups');
         return Response::redirect($request->basePath() . $returnTo, 302);
     }
 
