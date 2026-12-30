@@ -172,6 +172,11 @@ final class CustomerController
             ]
         );
         Audit::log('customer.create', 'customer', $id, ['channel' => $data['channel'], 'type' => $data['type']]);
+        try {
+            \App\Support\BotNotifier::customerCreated(array_merge($data, ['id' => $id]), (string)($user['full_name'] ?? 'سیستم'));
+        } catch (\Throwable $e) {
+            \App\Support\Audit::log('bot.enqueue_failed', 'customer', $id, ['error' => $e->getMessage()]);
+        }
         Session::clearOld();
         Session::flash('success', 'مشتری با موفقیت ثبت شد.');
         redirect('/customers/' . $id);

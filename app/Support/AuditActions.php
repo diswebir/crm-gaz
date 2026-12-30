@@ -39,6 +39,8 @@ final class AuditActions
         'installment.status'  => 'تغییر وضعیت قسط',
         'check.create'        => 'ثبت چک صیادی',
         'check.status'        => 'تغییر وضعیت چک',
+        'bot.job_failed'      => 'ناموفق ماندن ارسال پیام ربات',
+        'bot.enqueue_failed'  => 'خطا در افزودن به صف پیام ربات',
     ];
 
     public static function label(string $action): string

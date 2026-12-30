@@ -3,7 +3,7 @@ id: P2
 title: FR-14 Installment & Sayadi Check Management — plans + checks + due alerts + images
 phase: 2
 priority: High
-status: TODO
+status: DONE
 dependencies: []
 persona: Backend Agent
 req_ref: [FR-14]
@@ -33,5 +33,20 @@ req_ref: [FR-14]
 
 ## 📝 Execution Log (گزارش اجرا — تکمیل پس از اتمام)
 - **Files Created/Modified:**
-- **Test Results:**
+  - `app/Modules/Finance/FinanceController.php` (new): صفحات اقساط/چک + ثبت + تغییر وضعیت + `profileSnapshot()` برای پروفایل ۳۶۰
+  - `app/Support/Sayadi.php` (new): اعتبارسنجی ساختاری ۱۶ رقمی (نرمال‌سازی ارقام فارسی/عربی) — بدون چک‌سام جعلی
+  - `database/migrations/0013_finance_perm.sql` (new): پرمیشن `finance.manage` برای sales_manager (+super_admin ضمنی)
+  - `app/Support/Jalali.php`: کمک‌تابع `dateOnly()` برای ستون‌های DATE بدون محاسبهٔ زمانی
+  - `app/Support/AuditActions.php`: برچسب‌های فارسی رخدادهای مالی جدید
+  - `resources/views/finance/installments/{index,create}.php`، `resources/views/finance/checks/{index,create}.php` (new)
+  - `resources/views/customers/show.php`: پنل «اقساط و چک‌های اخیر» (فقط finance.manage)
+  - `resources/views/layouts/app.php`: آیتم منوی «اقساط و چک» (فقط finance.manage)
+  - `app/routes.php`: ۸ مسیر جدید `/finance/...`
+  - `uploads/checks/.gitkeep` + مجوز `uploads/checks/` در .gitignore
+  - `tests/{render,http,integration}.php`: فیxtureها + دود SMOKE (§7e: ثبت چک صیادی، رد شناسهٔ ۱۵ رقمی، گردش ۳ قسطی) + تأیید پرمیشن در یکپارچگی
+- **Test Results:** CI سبز — run 52749854288 («Migrate + render + HTTP smoke» ✓ و «PHP syntax & JS syntax» ✓)، کامیت `c020ade`.
 - **Notes / Risks:**
+  - تفسیر «منوی فقط مدیر/ادمین» در مشخصات به‌صورت سخت‌گیرانه پیاده شد: **کل** ماژول مالی پشت `finance.manage` است؛ نمای rep به مالکیت مشتری اسکوپ می‌شود (defense-in-depth) حتی فقط مدیر دسترسی دارد.
+  - سررسیدهای گذشته با بازدید صفحهٔ اقساط (و آمادهٔ اتصال به کران FR-17) به «overdue» فلگ می‌شوند.
+  - تطبیق واقعی صیادی (وضعیت اعتبار صادرکننده) خارج از محدوده است و از طریق سامانهٔ پیچک بانک مرکزی انجام می‌شود (پیامک `1*1*<id>` به 701701 یا `*717*4#`).
+  - تصویر چک فقط PNG/JPEG/WEBP ≤ 2MB؛ بدون اجرا شدن PHP در پوشهٔ uploads (htaccess).

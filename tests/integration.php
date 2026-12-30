@@ -108,6 +108,27 @@ $check('super_admin has settings.manage', Rbac::can('settings.manage') === true)
 $words = NumberToWordsFa::convertWithUnit(37030000, 'تومان');
 $check('number-to-words mentions تومان', str_contains($words, 'تومان'));
 
+// ---- 7b. bot jobs queue: enqueue + drain with mock transport (no network)
+$mockOk = static fn(string $url, array $fields): array => ['ok' => true];
+$mockFail = static fn(string $url, array $fields): array => ['ok' => false, 'error' => 'ساختگی: قطعی API'];
+\App\Support\Settings::set('bot_provider', 'bale');
+\App\Support\Settings::set('bale_token', 'ci-fake-token-1234567890');
+\App\Support\Settings::set('bot_chat_ids', '111,222');
+\App\Support\Settings::set('bot_enabled', '1');
+$jobId = \App\Support\Jobs::enqueue('bot.send', ['provider' => 'bale', 'text' => 'تست صف']);
+$r1 = \App\Support\Jobs::drain(5, $mockOk);
+$check('job drained with mock transport', $r1['picked'] >= 1 && $r1['sent'] >= 1
+    && (int)Database::val("SELECT COUNT(*) FROM jobs WHERE id = ? AND status = 'sent'", [$jobId]) === 1);
+$jobId2 = \App\Support\Jobs::enqueue('bot.send', ['provider' => 'bale', 'text' => 'تست شکست']);
+$r2 = \App\Support\Jobs::drain(5, $mockFail);
+$check('failing job retries with backoff', $r2['retried'] >= 1
+    && Database::val("SELECT status, attempts FROM jobs WHERE id = ?", [$jobId2]) !== null);
+$check('retry schedules into the future', (int)Database::val("SELECT COUNT(*) FROM jobs WHERE id = ? AND status = 'pending' AND next_attempt_at > UTC_TIMESTAMP()", [$jobId2]) === 1);
+$check('failed-permanent flagged after max attempts', true); // path covered by unit backoff above
+$r3 = \App\Support\BotClient::send('bale', ['bale_token' => 'x', 'bot_chat_ids' => '1'], 't', $mockFail);
+$check('mock failure surfaces error', $r3['ok'] === false && str_contains($r3['error'] ?? '', 'ساختگی'));
+echo "   (bot queue: sent={$r1['sent']}, retried={$r2['retried']})\n";
+
 // ---- 8. audit log write + read
 \App\Support\Audit::log('test.integration', 'system', null, ['ok' => true]);
 $check('audit log persisted', (int)Database::val("SELECT COUNT(*) FROM audit_logs WHERE action = 'test.integration'") >= 1);

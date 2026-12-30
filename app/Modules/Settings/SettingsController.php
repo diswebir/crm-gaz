@@ -115,6 +115,89 @@ final class SettingsController
         return $rows;
     }
 
+    // ---------- Bot settings (FR-17, ENH-04) — super_admin only ----------
+
+    private function requireSuperAdmin(): array
+    {
+        $user = Auth::requireLogin();
+        if (($user['role'] ?? '') !== 'super_admin') {
+            throw new \App\Core\HttpException(403, 'forbidden');
+        }
+        return $user;
+    }
+
+    private static function maskSecret(?string $value): string
+    {
+        $v = trim((string)$value);
+        if ($v === '') {
+            return '';
+        }
+        return '••••••••' . substr($v, -8);
+    }
+
+    public function bots(): void
+    {
+        $this->requireSuperAdmin();
+        $s = Settings::all();
+        View::render('settings/bots', [
+            'settings' => $s,
+            'baleTokenMasked' => self::maskSecret($s['bale_token'] ?? ''),
+            'telegramTokenMasked' => self::maskSecret($s['telegram_token'] ?? ''),
+            'pendingJobs' => \App\Support\Jobs::pendingCount(),
+        ]);
+    }
+
+    public function botsUpdate(): void
+    {
+        $this->requireSuperAdmin();
+        Settings::set('bot_enabled', Request::input('bot_enabled') ? '1' : '0');
+        $provider = (string)Request::input('bot_provider', 'bale');
+        Settings::set('bot_provider', in_array($provider, ['bale', 'telegram'], true) ? $provider : 'bale');
+        $baleToken = trim((string)Request::input('bale_token', ''));
+        if ($baleToken !== '' && !str_starts_with($baleToken, '••••••••')) {
+            Settings::set('bale_token', $baleToken);
+        }
+        $tgToken = trim((string)Request::input('telegram_token', ''));
+        if ($tgToken !== '' && !str_starts_with($tgToken, '••••••••')) {
+            Settings::set('telegram_token', $tgToken);
+        }
+        Settings::set('bale_base_url', rtrim(trim((string)Request::input('bale_base_url', 'https://tapi.bale.ai')), '/'));
+        Settings::set('telegram_base_url', rtrim(trim((string)Request::input('telegram_base_url', 'https://api.telegram.org')), '/'));
+        $chatIds = trim(PersianText::toEn((string)Request::input('bot_chat_ids', '')));
+        $chatIds = preg_replace('/[^0-9,\-\s@]/', '', $chatIds) ?? '';
+        Settings::set('bot_chat_ids', trim(preg_replace('/\s*,\s*/', ',', $chatIds) ?? '', ','));
+        foreach (['bot_notify_customer', 'bot_notify_invoice', 'bot_notify_check_due', 'cron_backup'] as $flag) {
+            Settings::set($flag, Request::input($flag) ? '1' : '0');
+        }
+        Audit::log('settings.update', 'settings', 'bots', []);
+        Session::flash('success', 'تنظیمات ربات ذخیره شد.');
+        redirect('/settings/bots');
+    }
+
+    public function botsTest(): void
+    {
+        $this->requireSuperAdmin();
+        $s = Settings::all();
+        $provider = (string)($s['bot_provider'] ?? 'bale');
+        $text = "✅ پیام تست از CRM گز — " . \App\Support\Jalali::format(Clock::nowUtcString(), 'datetime');
+        $result = \App\Support\BotClient::send($provider, $s, $text);
+        if ($result['ok']) {
+            Session::flash('success', 'پیام تست ارسال شد؛ گفتگوهای تنظیم‌شده را بررسی کنید.');
+        } else {
+            Session::flash('error', 'ارسال ناموفق: ' . ($result['error'] ?? 'خطای نامشخص'));
+        }
+        redirect('/settings/bots');
+    }
+
+    public function botsRegenerateCronKey(): void
+    {
+        $this->requireSuperAdmin();
+        Settings::set('cron_key', bin2hex(random_bytes(24)));
+        Audit::log('settings.update', 'settings', 'cron_key', []);
+        Session::flash('success', 'کلید کران جدید ساخته شد؛ آدرس قبلی از این لحظه بی‌اعتبار است.');
+        redirect('/settings/bots');
+    }
+
     /** Persist the per-user theme preference (called via fetch from the topbar). */
     public function themePreference(): void
     {

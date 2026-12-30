@@ -33,6 +33,16 @@ final class App
         $pathNorm = trim($path, '/');
 
         $installed = $this->isInstalled();
+
+        // FR-17: drain due bot jobs (no daemon; best-effort; never breaks the page)
+        if ($installed) {
+            try {
+                \App\Support\Jobs::drain(2);
+            } catch (\Throwable) {
+                // queue failures must never affect the request
+            }
+        }
+
         $isSetup = $pathNorm === 'setup' || str_starts_with($pathNorm, 'setup/');
         if (!$installed && !$isSetup) {
             redirect('/setup');

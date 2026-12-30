@@ -202,4 +202,22 @@ INST_CNT=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val(
 [ "$INST_CNT" = "3" ] || fail "installments created = $INST_CNT, expected 3"
 echo "OK   POST /finance/installments (3 installments scheduled)"
 
+# 7f. Cron endpoint: wrong key → 404; configured key → 200 JSON (jobs drain + sweep)
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/cron/drain?key=definitely-wrong")
+[ "$code" = "404" ] || fail "cron with wrong key expected 404, got $code"
+echo "OK   cron rejects wrong key (404)"
+
+php -r 'require "app/Core/autoload.php"; App\Support\Settings::set("cron_key", "ci-cron-smoke-key-0001");'
+code=$(curl -s -o /tmp/cron.json -w '%{http_code}' "$BASE/cron/drain?key=ci-cron-smoke-key-0001")
+[ "$code" = "200" ] || fail "cron with right key expected 200, got $code"
+grep -q '"ok":true' /tmp/cron.json || fail "cron response JSON invalid"
+grep -q 'installments_overdue' /tmp/cron.json || fail "cron response missing sweep summary"
+echo "OK   cron drain runs (200, sweep + queue summary)"
+
+# 7g. Bot settings page requires super_admin; admin smoke user IS super_admin
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/settings/bots" -o /tmp/bots.html || fail "GET /settings/bots"
+grep -q 'ربات اعلان‌ها' /tmp/bots.html || fail "bots settings page missing marker"
+grep -q 'tapi.bale.ai' /tmp/bots.html || fail "bots settings page missing Bale endpoint"
+echo "OK   GET /settings/bots (super_admin)"
+
 echo "=== HTTP smoke test: ALL GREEN"

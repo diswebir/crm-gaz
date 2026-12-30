@@ -17,6 +17,7 @@ use App\Modules\Sales\ShippingController;
 use App\Modules\Search\SearchController;
 use App\Modules\Settings\SettingsController;
 use App\Modules\Setup\SetupController;
+use App\Modules\System\CronController;
 use App\Modules\Staff\StaffController;
 
 /** @var Router $router */
@@ -135,3 +136,12 @@ $router->get('/backup/download', [BackupController::class, 'download']);
 $router->get('/settings', [SettingsController::class, 'index']);
 $router->post('/settings', [SettingsController::class, 'update']);
 $router->post('/preferences/theme', [SettingsController::class, 'themePreference']);
+
+// Bot settings (FR-17) — super_admin only (enforced in controller)
+$router->get('/settings/bots', [SettingsController::class, 'bots']);
+$router->post('/settings/bots', [SettingsController::class, 'botsUpdate']);
+$router->post('/settings/bots/test', [SettingsController::class, 'botsTest']);
+$router->post('/settings/bots/cron-key', [SettingsController::class, 'botsRegenerateCronKey']);
+
+// Secret cron endpoint (ENH-04 / FR-17): drain queue, sweep overdue, optional backup
+$router->get('/cron/drain', [CronController::class, 'drain']);

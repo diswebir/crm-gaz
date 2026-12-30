@@ -133,6 +133,18 @@ $logoDark = ($val('brand_logo_dark') !== '' ? $val('brand_logo_dark') : '');
     </form>
   </div>
 
+  <?php if (($currentUser['role'] ?? '') === 'super_admin'): ?>
+  <div class="card span-2">
+    <div class="flex-between" style="gap:var(--space-3);flex-wrap:wrap">
+      <div>
+        <h2 class="card-title" style="margin:0">⑥ ربات اعلان‌ها (بله) <span class="muted small">FR-17</span></h2>
+        <p class="muted small" style="margin-top:6px">اتصال ربات بله/تلگرام، تست ارسال، کران و صف پیام‌ها — فقط برای مدیر ارشد.</p>
+      </div>
+      <a class="btn btn-primary" href="<?= e(url('/settings/bots')) ?>">باز کردن تنظیمات ربات ←</a>
+    </div>
+  </div>
+  <?php endif; ?>
+
   <div class="card span-2">
     <h2 class="card-title">⑤ ظاهر پیش‌فرض سامانه</h2>
     <form method="post" action="<?= e(url('/settings')) ?>">

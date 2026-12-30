@@ -271,6 +271,12 @@ final class InvoiceController
         if (Request::input('credit_override') === '1') {
             Audit::log('invoice.credit_override', 'invoice', $invoiceId, ['customer_id' => $customerId]);
         }
+        try {
+            $num = (string)Database::val('SELECT number FROM invoices WHERE id = ?', [$invoiceId]);
+            \App\Support\BotNotifier::invoiceCreated(['number' => $num], (string)$customer['full_name'], (string)($user['full_name'] ?? 'سیستم'), \App\Support\Money::format($grandTotal));
+        } catch (\Throwable $e) {
+            Audit::log('bot.enqueue_failed', 'invoice', (int)$invoiceId, ['error' => $e->getMessage()]);
+        }
         Session::flash('success', 'فاکتور با موفقیت صادر شد.');
         redirect('/sales/invoices/' . $invoiceId);
     }
