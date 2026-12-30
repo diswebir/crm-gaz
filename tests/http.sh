@@ -146,4 +146,60 @@ curl -sc "$JAR" -sb "$JAR" -s "$BASE/customers/export.pdf?q=" -o /tmp/export.pdf
 grep -q 'محصولات خریداری‌شده' /tmp/export.pdf.html || fail "PDF export missing purchases annex"
 echo "OK   GET /customers/export.pdf (print/RTL)"
 
+# 7e. FR-14 finance: installments + Sayadi checks
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/finance/installments" -o /tmp/inst.html || fail "GET /finance/installments"
+grep -q 'اقساط' /tmp/inst.html || fail "installments page missing marker"
+echo "OK   GET /finance/installments"
+
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/finance/checks" -o /tmp/checks.html || fail "GET /finance/checks"
+grep -q 'چک‌های صیادی' /tmp/checks.html || fail "checks page missing marker"
+echo "OK   GET /finance/checks"
+
+# Create a check end-to-end (as admin; finance.manage is granted to sales_manager in 0013)
+TOKEN5=$(curl -sc "$JAR" -sb "$JAR" -s "$BASE/finance/checks/create?customer_id=$CID" | sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' | head -1)
+[ -n "$TOKEN5" ] || fail "no csrf on check create form"
+TODAY_J=$(php -r 'require "app/Core/autoload.php"; $j = App\Support\Jalali::fromGregorianDate(new DateTimeImmutable("+5 days")); echo $j["jy"] . "/" . $j["jm"] . "/" . $j["jd"];')
+code=$(curl -sc "$JAR" -sb "$JAR" -s -o /dev/null -w '%{http_code}' -X POST "$BASE/finance/checks" \
+  --data-urlencode "_token=$TOKEN5" \
+  --data-urlencode "customer_id=$CID" \
+  --data-urlencode "sayadi_id=1234567890123456" \
+  --data-urlencode "bank=ملت" \
+  --data-urlencode "serial=35211234567" \
+  --data-urlencode "amount=500,000,000" \
+  --data-urlencode "issuer=شرکت تست" \
+  --data-urlencode "due_date=$TODAY_J")
+[ "$code" = "302" ] || fail "POST /finance/checks expected 302, got $code"
+CHK=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT COUNT(*) FROM checks WHERE customer_id = ? AND sayadi_id = ?", [(int)$argv[1], "1234567890123456"]);' "$CID")
+[ "$CHK" = "1" ] || fail "check not persisted (count=$CHK)"
+echo "OK   POST /finance/checks (sayadi 16-digit persisted)"
+
+# Sayadi validation is structural: 15 digits must be rejected
+TOKEN6=$(curl -sc "$JAR" -sb "$JAR" -s "$BASE/finance/checks/create?customer_id=$CID" | sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' | head -1)
+code=$(curl -sc "$JAR" -sb "$JAR" -s -o /dev/null -w '%{http_code}' -X POST "$BASE/finance/checks" \
+  --data-urlencode "_token=$TOKEN6" \
+  --data-urlencode "customer_id=$CID" \
+  --data-urlencode "sayadi_id=123456789012345" \
+  --data-urlencode "bank=ملت" \
+  --data-urlencode "amount=1000000" \
+  --data-urlencode "due_date=$TODAY_J")
+[ "$code" = "302" ] || fail "POST /finance/checks (bad sayadi) expected redirect 302, got $code"
+CHK_BAD=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT COUNT(*) FROM checks WHERE sayadi_id = ?", ["123456789012345"]);')
+[ "$CHK_BAD" = "0" ] || fail "invalid 15-digit sayadi was persisted!"
+echo "OK   Sayadi structural validation rejects 15-digit IDs"
+
+# Installment plan roundtrip
+TOKEN7=$(curl -sc "$JAR" -sb "$JAR" -s "$BASE/finance/installments/create?customer_id=$CID" | sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' | head -1)
+code=$(curl -sc "$JAR" -sb "$JAR" -s -o /dev/null -w '%{http_code}' -X POST "$BASE/finance/installments" \
+  --data-urlencode "_token=$TOKEN7" \
+  --data-urlencode "customer_id=$CID" \
+  --data-urlencode "invoice_id=" \
+  --data-urlencode "total_amount=12000,000,000" \
+  --data-urlencode "down_payment=2000,000,000" \
+  --data-urlencode "installment_count=3" \
+  --data-urlencode "first_due=$TODAY_J")
+[ "$code" = "302" ] || fail "POST /finance/installments expected 302, got $code"
+INST_CNT=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT COUNT(*) FROM installments i JOIN installment_plans p ON p.id = i.plan_id WHERE p.customer_id = ?", [(int)$argv[1]]);' "$CID")
+[ "$INST_CNT" = "3" ] || fail "installments created = $INST_CNT, expected 3"
+echo "OK   POST /finance/installments (3 installments scheduled)"
+
 echo "=== HTTP smoke test: ALL GREEN"

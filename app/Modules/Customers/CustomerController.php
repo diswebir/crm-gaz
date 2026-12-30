@@ -252,6 +252,7 @@ final class CustomerController
             [$customerId]
         );
         $assigned = $customer['assigned_to'] ? Database::row('SELECT id, full_name FROM users WHERE id = ?', [(int)$customer['assigned_to']]) : null;
+        $finance = \App\Modules\Finance\FinanceController::profileSnapshot($customerId);
         $loyalty = \App\Support\Loyalty::progress($ltv, $invoiceCount);
         $creditOutstanding = (int)Database::val("SELECT COALESCE(SUM(GREATEST(0, grand_total - paid_amount)),0) FROM invoices WHERE customer_id = ? AND status = 'active'", [$customerId]);
         View::render('customers/show', [
@@ -269,6 +270,7 @@ final class CustomerController
             'membership' => Jalali::membershipDuration($customer['created_at']),
             'channelLabels' => self::CHANNEL_LABELS,
             'interactionLabels' => self::INTERACTION_LABELS,
+            'finance' => $finance,
         ]);
     }
 

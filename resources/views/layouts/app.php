@@ -62,6 +62,10 @@ $logoDark = $settings['brand_logo_dark'] ?? '';
 
     <?php if ($can('invoices.create')): ?>
     <a class="nav-link<?= $isActive('sales') ? ' active' : '' ?>" href="<?= e(url('/sales/invoices')) ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h9l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"/><path d="M9 12h6M9 16h6M9 8h3"/></svg>فاکتورها</a>
+
+    <?php if ($can('finance.manage')): ?>
+    <a class="nav-link<?= $isActive('finance') ? ' active' : '' ?>" href="<?= e(url('/finance/checks')) ?>"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M3 10a2 2 0 0 0-2 2v5h22v-5a2 2 0 0 0-2-2M3 10V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3"/><path d="M17 14h.01M7 14h2"/></svg>اقساط و چک</a>
+    <?php endif; ?>
     <?php endif; ?>
 
     <?php if ($can('reports.view')): ?>

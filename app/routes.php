@@ -11,6 +11,7 @@ use App\Modules\Catalog\ProductController;
 use App\Modules\Catalog\ImportController;
 use App\Modules\Customers\CustomerController;
 use App\Modules\Dashboard\DashboardController;
+use App\Modules\Finance\FinanceController;
 use App\Modules\Sales\InvoiceController;
 use App\Modules\Sales\ShippingController;
 use App\Modules\Search\SearchController;
@@ -97,6 +98,16 @@ $router->get('/sales/invoices/{id}/print', [InvoiceController::class, 'print']);
 $router->post('/sales/invoices/{id}/cancel', [InvoiceController::class, 'cancel']);
 $router->post('/sales/invoices/{id}/payment', [InvoiceController::class, 'updatePayment']);
 $router->post('/sales/invoices/{id}/delivery', [InvoiceController::class, 'updateDelivery']);
+
+// Installments & Sayadi checks (FR-14)
+$router->get('/finance/installments', [FinanceController::class, 'installmentsIndex']);
+$router->get('/finance/installments/create', [FinanceController::class, 'installmentCreate']);
+$router->post('/finance/installments', [FinanceController::class, 'installmentStore']);
+$router->post('/finance/installments/{id}/paid', [FinanceController::class, 'installmentPaid']);
+$router->get('/finance/checks', [FinanceController::class, 'checksIndex']);
+$router->get('/finance/checks/create', [FinanceController::class, 'checkCreate']);
+$router->post('/finance/checks', [FinanceController::class, 'checkStore']);
+$router->post('/finance/checks/{id}/status', [FinanceController::class, 'checkStatus']);
 
 // Shipping methods (FR-16)
 $router->get('/settings/shipping', [ShippingController::class, 'index']);

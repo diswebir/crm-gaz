@@ -10,6 +10,7 @@
 /** @var string $membership */
 /** @var array $channelLabels */
 /** @var array $interactionLabels */
+/** @var array $finance */
 use App\Core\Csrf;
 use App\Core\Rbac;
 $paymentLabels = ['paid' => 'پرداخت‌شده', 'partial' => 'بخشی', 'unpaid' => 'پرداخت‌نشده'];
@@ -61,6 +62,55 @@ $editable = Rbac::can('customers.edit_own') || Rbac::can('customers.edit_all');
     <?php endif; ?>
   </div>
 </div>
+
+<?php if (\App\Core\Rbac::can('finance.manage') && (!empty($finance['installments']) || !empty($finance['checks']))): ?>
+<div class="card" style="margin-bottom:var(--space-4)">
+  <div class="flex-between" style="gap:var(--space-3);flex-wrap:wrap">
+    <h2 class="card-title" style="margin:0">اقساط و چک‌های اخیر <span class="muted small">FR-14</span></h2>
+    <div class="actions"><a class="btn btn-ghost btn-sm" href="<?= e(url('/finance/installments')) ?>">همهٔ اقساط</a><a class="btn btn-ghost btn-sm" href="<?= e(url('/finance/checks')) ?>">همهٔ چک‌ها</a></div>
+  </div>
+  <?php if (!empty($finance['installments'])): ?>
+  <div class="table-wrap" style="margin-top:10px">
+    <table class="table">
+      <thead><tr><th>#</th><th>مبلغ</th><th>سررسید</th><th>وضعیت</th></tr></thead>
+      <tbody>
+        <?php foreach ($finance['installments'] as $inst): ?>
+          <tr>
+            <td dir="ltr"><?= fa_digits($inst['seq']) ?>/<?= fa_digits($inst['installment_count']) ?></td>
+            <td><?= fa_money((int)$inst['amount']) ?></td>
+            <td><?= e(App\Support\Jalali::dateOnly($inst['due_date'])) ?></td>
+            <td>
+              <?php $st = $inst['status']; ?>
+              <span class="badge badge-<?= $st === 'paid' ? 'paid' : ($st === 'overdue' ? 'unpaid' : 'partial') ?>"><?= $st === 'paid' ? 'تسویه‌شده' : ($st === 'overdue' ? 'دیرکرد' : 'در انتظار') ?></span>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php endif; ?>
+  <?php if (!empty($finance['checks'])): ?>
+  <div class="table-wrap" style="margin-top:10px">
+    <table class="table">
+      <thead><tr><th>بانک</th><th>مبلغ</th><th>سررسید</th><th>وضعیت</th></tr></thead>
+      <tbody>
+        <?php foreach ($finance['checks'] as $chk): ?>
+          <tr>
+            <td><?= e($chk['bank'] ?: '—') ?><?php if (!empty($chk['sayadi_id'])): ?> <code dir="ltr" class="small"><?= e($chk['sayadi_id']) ?></code><?php endif; ?></td>
+            <td><?= fa_money((int)$chk['amount']) ?></td>
+            <td><?= e(App\Support\Jalali::dateOnly($chk['due_date'])) ?></td>
+            <td>
+              <?php $cs = $chk['status']; ?>
+              <span class="badge badge-<?= $cs === 'cleared' ? 'paid' : ($cs === 'pending' ? 'partial' : 'unpaid') ?>"><?= ['pending' => 'در انتظار', 'cleared' => 'وصول‌شده', 'bounced' => 'برگشتی', 'returned' => 'مرجوع'][$cs] ?? e($cs) ?></span>
+            </td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+  <?php endif; ?>
+</div>
+<?php endif; ?>
 
 <?php if ($customer['type'] === 'organization'): ?>
 <div class="card" style="margin-bottom:var(--space-4)">

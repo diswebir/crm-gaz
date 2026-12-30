@@ -34,7 +34,7 @@ $check = static function (string $name, bool $ok) use (&$fail) : void {
 // ---- 1. migrations apply cleanly on MySQL 8
 $applied = Migrator::applyAll();
 $check('migrations applied (' . count($applied) . ' new)', true);
-$check('schema_migrations has 12 versions', count(Migrator::applied()) === 12);
+$check('schema_migrations has 13 versions', count(Migrator::applied()) === 13);
 $p2Tables = array_column(Database::all("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('loyalty_tiers','installment_plans','installments','checks','announcements','announcement_receipts','jobs','ai_reports')"), 'TABLE_NAME');
 sort($p2Tables);
 $check('phase-2 tables exist', count($p2Tables) === 8);
@@ -45,6 +45,8 @@ $roles = array_column(Database::all('SELECT name FROM roles'), 'name');
 $check('roles seeded (super_admin, sales_manager, sales_rep)', in_array('super_admin', $roles, true) && in_array('sales_manager', $roles, true) && in_array('sales_rep', $roles, true));
 $check('permissions seeded (>= 20)', (int)Database::val('SELECT COUNT(*) FROM permissions') >= 20);
 $check('super_admin has settings.manage', (int)Database::val("SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE r.name='super_admin' AND `p`.`key`='settings.manage'") === 1);
+$check('finance.manage seeded + granted to sales_manager', (int)Database::val("SELECT COUNT(*) FROM role_permissions rp JOIN roles r ON r.id=rp.role_id JOIN permissions p ON p.id=rp.permission_id WHERE r.name='sales_manager' AND `p`.`key`='finance.manage'") === 1);
+$check('sayadi column wide enough for 16 digits', (int)Database::val("SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME='checks' AND COLUMN_NAME='sayadi_id'") === 16);
 
 // ---- 3. settings roundtrip
 Settings::set('brand_name', 'کارخانه گز تست');

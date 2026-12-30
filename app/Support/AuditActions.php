@@ -33,6 +33,12 @@ final class AuditActions
         'report.export'       => 'خروجی CSV گزارش فروش',
         'backup.download'     => 'دانلود بکاپ دیتابیس',
         'setup.completed'     => 'تکمیل ویزارد نصب',
+        'customers.export'    => 'خروجی اکسل/PDF لیست مشتریان',
+        'invoice.credit_override' => 'صدور فاکتور با عبور از سقف اعتبار (تأیید مدیر)',
+        'installment_plan.create' => 'ثبت طرح اقساطی',
+        'installment.status'  => 'تغییر وضعیت قسط',
+        'check.create'        => 'ثبت چک صیادی',
+        'check.status'        => 'تغییر وضعیت چک',
     ];
 
     public static function label(string $action): string

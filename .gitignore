@@ -26,4 +26,5 @@ uploads/*
 !uploads/.htaccess
 !uploads/brand/
 !uploads/products/
+!uploads/checks/
 !uploads/**/.gitkeep

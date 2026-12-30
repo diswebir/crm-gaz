@@ -103,6 +103,18 @@ final class Jalali
         return self::WEEKDAYS_FA[$index];
     }
 
+    /** Format a plain Gregorian DATE column (no tz math) as Y/m/d جلالی. */
+    public static function dateOnly(?string $gregorianDate): string
+    {
+        if ($gregorianDate === null || $gregorianDate === '' || str_starts_with($gregorianDate, '0000')) {
+            return '—';
+        }
+        $g = new \DateTimeImmutable(substr($gregorianDate, 0, 10));
+        $j = self::fromGregorianDate($g);
+        $pad = static fn(int $n): string => str_pad((string)$n, 2, '0', STR_PAD_LEFT);
+        return sprintf('%04d/%s/%s', $j['jy'], $pad($j['jm']), $pad($j['jd']));
+    }
+
     /** Jalali date string (Y/m/d) + age from a gregorian DATE column value. */
     public static function birthInfo(?string $gregorianDate): ?array
     {
