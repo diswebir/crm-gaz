@@ -17,7 +17,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: mbstring, intl, gd, pdo_mysql, json, curl, tokenizer, xml
+          extensions: mbstring, intl, gd, pdo_mysql, json, curl, tokenizer, xml, zip
       - name: Lint all PHP files
         run: |
           set -e
@@ -59,7 +59,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: mbstring, intl, gd, pdo_mysql, json, curl, tokenizer, xml
+          extensions: mbstring, intl, gd, pdo_mysql, json, curl, tokenizer, xml, zip
       - name: Wait for MySQL and create database
         run: |
           php -r '

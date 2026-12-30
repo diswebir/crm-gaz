@@ -111,4 +111,30 @@ curl -sc "$JAR" -sb "$JAR" -s "$BASE/settings" -o /tmp/settings.html || fail "GE
 grep -q 'سطوح وفاداری' /tmp/settings.html || fail "settings missing loyalty section"
 echo "OK   GET /settings (loyalty tiers)"
 
+# 7c. Product import (FR-01): page, template, preview + commit roundtrip
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/products/import" -o /tmp/import.html || fail "GET /products/import"
+grep -q 'ایمپورت گروهی' /tmp/import.html || fail "import page missing marker"
+TOKEN3=$(sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' /tmp/import.html | head -1)
+echo "OK   GET /products/import"
+
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/products/import/template?format=csv" -o /tmp/template.csv || fail "template csv"
+head -1 /tmp/template.csv | grep -q 'sku' || fail "template csv header"
+echo "OK   import template (CSV) downloads"
+
+printf '\xef\xbb\xbfsku,name,product_type,nut_type,nut_percent,weight_g,packaging,base_price,price_online,price_wholesale,stock,low_stock_threshold,batch_no,expiry_date\r\nIMP-TEST-1,گز ایمپورت تستی,loghmeh,pistachio,30,250,جعبه,200000,190000,180000,50,5,IMP-B1,1405/06/30\r\nIMP-TEST-2,گز خطای تستی,loghmeh,pistachio,150,250,جعبه,200000,190000,180000,50,5,IMP-B2,1405/06/30\r\n' > /tmp/imp.csv
+code=$(curl -sc "$JAR" -sb "$JAR" -s -o /tmp/preview.html -w '%{http_code}' -X POST "$BASE/products/import/preview" \
+  -F "_token=$TOKEN3" -F "update_existing=1" -F "import_file=@/tmp/imp.csv;type=text/csv")
+[ "$code" = "200" ] || fail "preview expected 200, got $code"
+grep -q 'IMP-TEST-1' /tmp/preview.html || fail "preview missing row IMP-TEST-1"
+grep -q 'ردیف خطادار' /tmp/preview.html || fail "preview missing error stats"
+echo "OK   import preview validates rows"
+
+TOKEN4=$(sed -n 's/.*name="_token" value="\([^"]*\)".*/\1/p' /tmp/preview.html | head -1)
+code=$(curl -sc "$JAR" -sb "$JAR" -s -o /dev/null -w '%{http_code}' -X POST "$BASE/products/import/commit" \
+  --data-urlencode "_token=$TOKEN4")
+[ "$code" = "302" ] || fail "commit expected 302, got $code"
+IMP_STOCK=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val("SELECT stock FROM products WHERE sku = ?", ["IMP-TEST-1"]);')
+[ "$IMP_STOCK" = "50" ] || fail "imported product stock = $IMP_STOCK, expected 50"
+echo "OK   import commit applied (stock=50 ledgered)"
+
 echo "=== HTTP smoke test: ALL GREEN"

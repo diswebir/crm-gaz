@@ -8,6 +8,7 @@ use App\Modules\Auth\AuthController;
 use App\Modules\Backup\BackupController;
 use App\Modules\Reports\ReportsController;
 use App\Modules\Catalog\ProductController;
+use App\Modules\Catalog\ImportController;
 use App\Modules\Customers\CustomerController;
 use App\Modules\Dashboard\DashboardController;
 use App\Modules\Sales\InvoiceController;
@@ -64,6 +65,13 @@ $router->get('/products/{id}/edit', [ProductController::class, 'edit']);
 $router->post('/products/{id}', [ProductController::class, 'update']);
 $router->post('/products/{id}/delete', [ProductController::class, 'delete']);
 $router->post('/products/{id}/stock-in', [ProductController::class, 'stockIn']);
+
+// Products bulk import (FR-01)
+$router->get('/products/import', [ImportController::class, 'form']);
+$router->get('/products/import/template', [ImportController::class, 'template']);
+$router->post('/products/import/preview', [ImportController::class, 'preview']);
+$router->post('/products/import/commit', [ImportController::class, 'commit']);
+$router->post('/products/import/errors-csv', [ImportController::class, 'errorsCsv']);
 
 // Customers & 360° profile (FR-02, FR-03, ENH-03, ENH-08)
 $router->get('/customers', [CustomerController::class, 'index']);

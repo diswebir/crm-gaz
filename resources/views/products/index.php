@@ -12,6 +12,7 @@ use App\Support\Jalali;
 <div class="page-head">
   <h1>محصولات <span class="muted small">(<?= fa_digits($total) ?> قلم)</span></h1>
   <div class="actions">
+    <?php if (Rbac::can('products.manage')): ?><a class="btn btn-ghost" href="<?= e(url('/products/import')) ?>">⬆ ایمپورت اکسل/CSV</a><?php endif; ?>
     <?php if (Rbac::can('products.manage')): ?><a class="btn btn-primary" href="<?= e(url('/products/create')) ?>">+ محصول جدید</a><?php endif; ?>
   </div>
 </div>
