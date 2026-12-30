@@ -26,10 +26,13 @@ use App\Core\Csrf;
 use App\Core\Auth;
 $user = Auth::user();
 $viewAll = Rbac::can('customers.view_all') || Rbac::can('customers.view_own');
+$exportQuery = http_build_query(array_filter(['q' => $q, 'channel' => $channel, 'city' => $city, 'type' => $type, 'tier' => $tier, 'min_spend' => $minSpend, 'max_spend' => $maxSpend, 'min_orders' => $minOrders, 'birth_month' => $birthMonth, 'last_from' => $lastFrom, 'last_to' => $lastTo, 'product_id' => $productId, 'date_from' => $dateFrom, 'date_to' => $dateTo], static fn($v) => $v !== '' && $v !== null));
 ?>
 <div class="page-head">
   <h1>مشتریان <span class="muted small">(<?= fa_digits($total) ?> نفر)</span></h1>
   <div class="actions">
+    <a class="btn btn-ghost" href="<?= e(url('/customers/export.xlsx?' . $exportQuery)) ?>">⬇ Excel</a>
+    <a class="btn btn-ghost" href="<?= e(url('/customers/export.pdf?' . $exportQuery)) ?>" target="_blank" rel="noopener">🖨 PDF</a>
     <a class="btn btn-primary" href="<?= e(url('/customers/create')) ?>">+ مشتری جدید</a>
   </div>
 </div>

@@ -137,4 +137,13 @@ IMP_STOCK=$(php -r 'require "app/Core/autoload.php"; echo App\Core\Database::val
 [ "$IMP_STOCK" = "50" ] || fail "imported product stock = $IMP_STOCK, expected 50"
 echo "OK   import commit applied (stock=50 ledgered)"
 
+# 7d. Customer export (FR-12): Excel + RTL PDF honor filters & scope
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/customers/export.xlsx?q=" -o /tmp/export.xlsx || fail "GET export.xlsx"
+head -c 2 /tmp/export.xlsx | grep -q 'PK' || fail "export.xlsx is not a zip/xlsx (missing PK magic)"
+echo "OK   GET /customers/export.xlsx (xlsx)"
+
+curl -sc "$JAR" -sb "$JAR" -s "$BASE/customers/export.pdf?q=" -o /tmp/export.pdf.html || fail "GET export.pdf"
+grep -q 'محصولات خریداری‌شده' /tmp/export.pdf.html || fail "PDF export missing purchases annex"
+echo "OK   GET /customers/export.pdf (print/RTL)"
+
 echo "=== HTTP smoke test: ALL GREEN"

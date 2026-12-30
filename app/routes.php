@@ -79,6 +79,8 @@ $router->get('/customers/create', [CustomerController::class, 'create']);
 $router->post('/customers', [CustomerController::class, 'store']);
 $router->post('/customers/quick-add', [CustomerController::class, 'quickAdd']);
 $router->get('/customers/{id}/loyalty', [CustomerController::class, 'loyaltyJson']);
+$router->get('/customers/export.xlsx', [CustomerController::class, 'exportExcel']);
+$router->get('/customers/export.pdf', [CustomerController::class, 'exportPdf']);
 $router->get('/customers/{id}', [CustomerController::class, 'show']);
 $router->get('/customers/{id}/edit', [CustomerController::class, 'edit']);
 $router->post('/customers/{id}', [CustomerController::class, 'update']);

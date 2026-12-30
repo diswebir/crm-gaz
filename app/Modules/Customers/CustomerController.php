@@ -25,115 +25,24 @@ final class CustomerController
         if (!$this->canViewAny()) {
             throw new \App\Core\HttpException(403, 'forbidden');
         }
-        $q = trim(PersianText::toEn((string)Request::query('q', '')));
-        $channel = (string)Request::query('channel', '');
-        $city = trim((string)Request::query('city', ''));
-        $type = (string)Request::query('type', '');
-        $tier = (string)Request::query('tier', '');
-        $minSpend = trim(PersianText::toEn((string)Request::query('min_spend', '')));
-        $maxSpend = trim(PersianText::toEn((string)Request::query('max_spend', '')));
-        $minOrders = trim((string)Request::query('min_orders', ''));
-        $birthMonth = (string)Request::query('birth_month', '');
-        $lastFrom = trim(PersianText::toEn((string)Request::query('last_from', '')));
-        $lastTo = trim(PersianText::toEn((string)Request::query('last_to', '')));
-        $productId = (string)Request::query('product_id', '');
-        $dateFrom = trim(PersianText::toEn((string)Request::query('date_from', '')));
-        $dateTo = trim(PersianText::toEn((string)Request::query('date_to', '')));
+        $f = $this->readFilters();
+        [$q, $channel, $city, $type, $tier, $minSpend, $maxSpend, $minOrders, $birthMonth, $lastFrom, $lastTo, $productId, $dateFrom, $dateTo] =
+            [$f['q'], $f['channel'], $f['city'], $f['type'], $f['tier'], $f['minSpend'], $f['maxSpend'], $f['minOrders'], $f['birthMonth'], $f['lastFrom'], $f['lastTo'], $f['productId'], $f['dateFrom'], $f['dateTo']];
         $page = max(1, (int)Request::query('page', 1));
         $per = 20;
 
-        // Aggregate purchase figures per customer (LTV, order count, last purchase) in one join.
-        $aggJoin = "LEFT JOIN (
-            SELECT customer_id, COALESCE(SUM(grand_total), 0) AS agg_ltv, COUNT(*) AS agg_orders, MAX(created_at) AS agg_last_purchase
-            FROM invoices WHERE status = 'active' GROUP BY customer_id
-        ) agg ON agg.customer_id = c.id";
-
-        [$scopeSql, $params] = Scope::customer();
-        $where = "c.deleted_at IS NULL AND ({$scopeSql})";
-        if ($q !== '') {
-            $where .= ' AND (c.full_name LIKE ? OR c.phone LIKE ? OR c.phone2 LIKE ? OR c.national_id LIKE ? OR c.economic_code LIKE ?)';
-            $like = '%' . $q . '%';
-            $params = array_merge($params, [$like, $like, $like, $like, $like]);
-        }
-        if ($channel !== '' && isset(self::CHANNEL_LABELS[$channel])) {
-            $where .= ' AND c.channel = ?';
-            $params[] = $channel;
-        }
-        if ($city !== '') {
-            $where .= ' AND c.city = ?';
-            $params[] = $city;
-        }
-        if ($type === 'individual' || $type === 'organization') {
-            $where .= ' AND c.type = ?';
-            $params[] = $type;
-        }
-        if ($minSpend !== '' && is_numeric($minSpend)) {
-            $where .= ' AND COALESCE(agg.agg_ltv, 0) >= ?';
-            $params[] = (int)$minSpend;
-        }
-        if ($maxSpend !== '' && is_numeric($maxSpend)) {
-            $where .= ' AND COALESCE(agg.agg_ltv, 0) <= ?';
-            $params[] = (int)$maxSpend;
-        }
-        if ($minOrders !== '' && is_numeric($minOrders) && (int)$minOrders > 0) {
-            $where .= ' AND COALESCE(agg.agg_orders, 0) >= ?';
-            $params[] = (int)$minOrders;
-        }
-        [$lFrom, $lTo] = $this->jalaliRangeToUtc($lastFrom, $lastTo);
-        if ($lFrom !== null) {
-            $where .= ' AND agg.agg_last_purchase >= ?';
-            $params[] = $lFrom;
-        }
-        if ($lTo !== null) {
-            $where .= ' AND agg.agg_last_purchase < ?';
-            $params[] = $lTo;
-        }
-        if ($productId !== '' && ctype_digit($productId)) {
-            $where .= ' AND EXISTS (SELECT 1 FROM invoices i JOIN invoice_items ii ON ii.invoice_id = i.id WHERE i.customer_id = c.id AND i.status = \'active\' AND ii.product_id = ?)';
-            $params[] = (int)$productId;
-        }
-        [$fromUtc, $toUtc] = $this->jalaliRangeToUtc($dateFrom, $dateTo);
-        if ($fromUtc !== null) {
-            $where .= ' AND c.created_at >= ?';
-            $params[] = $fromUtc;
-        }
-        if ($toUtc !== null) {
-            $where .= ' AND c.created_at < ?';
-            $params[] = $toUtc;
-        }
-
+        $tiers = \App\Support\Loyalty::tiers();
+        $needsPhpFilter = ($tier !== '' && ctype_digit($tier)) || ($birthMonth !== '' && ctype_digit($birthMonth));
+        [$aggJoin, $where, $params] = $this->buildCustomerWhere($f);
         $baseSelect = "SELECT c.*, u.full_name AS assigned_name, agg.agg_ltv, agg.agg_orders, agg.agg_last_purchase
             FROM customers c
             LEFT JOIN users u ON u.id = c.assigned_to
             {$aggJoin}
             WHERE {$where}";
 
-        // Tier & birth-month filters are computed from app-side calendars, so they are
-        // applied in PHP over the SQL-filtered set, then paginated in memory.
-        $tiers = \App\Support\Loyalty::tiers();
-        $needsPhpFilter = ($tier !== '' && ctype_digit($tier)) || ($birthMonth !== '' && ctype_digit($birthMonth));
-
         if ($needsPhpFilter) {
             $rows = Database::all($baseSelect . ' ORDER BY c.id DESC', $params);
-            $rows = array_values(array_filter($rows, static function (array $row) use ($tier, $birthMonth, $tiers): bool {
-                if ($tier !== '' && ctype_digit($tier)) {
-                    $ltv = (int)($row['agg_ltv'] ?? 0);
-                    $orders = (int)($row['agg_orders'] ?? 0);
-                    $rowTier = \App\Support\Loyalty::pick($tiers, $ltv, $orders);
-                    if ($rowTier === null || (string)$rowTier['id'] !== (string)$tier) {
-                        return false;
-                    }
-                }
-                if ($birthMonth !== '' && ctype_digit($birthMonth) && !empty($row['birth_date'])) {
-                    $j = \App\Support\Jalali::fromGregorianDate(new \DateTimeImmutable($row['birth_date'], new \DateTimeZone('UTC')));
-                    if ((int)$j['jm'] !== (int)$birthMonth) {
-                        return false;
-                    }
-                } elseif ($birthMonth !== '' && ctype_digit($birthMonth)) {
-                    return false;
-                }
-                return true;
-            }));
+            $rows = array_values(array_filter($rows, fn(array $row): bool => $this->rowPassesPhpFilters($row, $tier, $birthMonth, $tiers)));
             $total = count($rows);
             $customers = array_slice($rows, ($page - 1) * $per, $per);
         } else {
@@ -499,6 +408,252 @@ final class CustomerController
     }
 
     /** @return array{0:?string,1:?string} [fromUtc, toUtc-exclusive) */
+    /** @return array<string,string> normalized filter input from the query string */
+    private function readFilters(): array
+    {
+        return [
+            'q' => trim(PersianText::toEn((string)Request::query('q', ''))),
+            'channel' => (string)Request::query('channel', ''),
+            'city' => trim((string)Request::query('city', '')),
+            'type' => (string)Request::query('type', ''),
+            'tier' => (string)Request::query('tier', ''),
+            'minSpend' => trim(PersianText::toEn((string)Request::query('min_spend', ''))),
+            'maxSpend' => trim(PersianText::toEn((string)Request::query('max_spend', ''))),
+            'minOrders' => trim((string)Request::query('min_orders', '')),
+            'birthMonth' => (string)Request::query('birth_month', ''),
+            'lastFrom' => trim(PersianText::toEn((string)Request::query('last_from', ''))),
+            'lastTo' => trim(PersianText::toEn((string)Request::query('last_to', ''))),
+            'productId' => (string)Request::query('product_id', ''),
+            'dateFrom' => trim(PersianText::toEn((string)Request::query('date_from', ''))),
+            'dateTo' => trim(PersianText::toEn((string)Request::query('date_to', ''))),
+        ];
+    }
+
+    /** @return array{0:string,1:string,2:array<int,mixed>} [aggJoinSql, whereSql, params] */
+    private function buildCustomerWhere(array $f): array
+    {
+        $aggJoin = "LEFT JOIN (
+            SELECT customer_id, COALESCE(SUM(grand_total), 0) AS agg_ltv, COUNT(*) AS agg_orders, MAX(created_at) AS agg_last_purchase
+            FROM invoices WHERE status = 'active' GROUP BY customer_id
+        ) agg ON agg.customer_id = c.id";
+
+        [$scopeSql, $params] = Scope::customer();
+        $where = "c.deleted_at IS NULL AND ({$scopeSql})";
+        if ($f['q'] !== '') {
+            $where .= ' AND (c.full_name LIKE ? OR c.phone LIKE ? OR c.phone2 LIKE ? OR c.national_id LIKE ? OR c.economic_code LIKE ?)';
+            $like = '%' . $f['q'] . '%';
+            $params = array_merge($params, [$like, $like, $like, $like, $like]);
+        }
+        if ($f['channel'] !== '' && isset(self::CHANNEL_LABELS[$f['channel']])) {
+            $where .= ' AND c.channel = ?';
+            $params[] = $f['channel'];
+        }
+        if ($f['city'] !== '') {
+            $where .= ' AND c.city = ?';
+            $params[] = $f['city'];
+        }
+        if ($f['type'] === 'individual' || $f['type'] === 'organization') {
+            $where .= ' AND c.type = ?';
+            $params[] = $f['type'];
+        }
+        if ($f['minSpend'] !== '' && is_numeric($f['minSpend'])) {
+            $where .= ' AND COALESCE(agg.agg_ltv, 0) >= ?';
+            $params[] = (int)$f['minSpend'];
+        }
+        if ($f['maxSpend'] !== '' && is_numeric($f['maxSpend'])) {
+            $where .= ' AND COALESCE(agg.agg_ltv, 0) <= ?';
+            $params[] = (int)$f['maxSpend'];
+        }
+        if ($f['minOrders'] !== '' && is_numeric($f['minOrders']) && (int)$f['minOrders'] > 0) {
+            $where .= ' AND COALESCE(agg.agg_orders, 0) >= ?';
+            $params[] = (int)$f['minOrders'];
+        }
+        [$lFrom, $lTo] = $this->jalaliRangeToUtc($f['lastFrom'], $f['lastTo']);
+        if ($lFrom !== null) {
+            $where .= ' AND agg.agg_last_purchase >= ?';
+            $params[] = $lFrom;
+        }
+        if ($lTo !== null) {
+            $where .= ' AND agg.agg_last_purchase < ?';
+            $params[] = $lTo;
+        }
+        if ($f['productId'] !== '' && ctype_digit($f['productId'])) {
+            $where .= ' AND EXISTS (SELECT 1 FROM invoices i JOIN invoice_items ii ON ii.invoice_id = i.id WHERE i.customer_id = c.id AND i.status = \'active\' AND ii.product_id = ?)';
+            $params[] = (int)$f['productId'];
+        }
+        [$fromUtc, $toUtc] = $this->jalaliRangeToUtc($f['dateFrom'], $f['dateTo']);
+        if ($fromUtc !== null) {
+            $where .= ' AND c.created_at >= ?';
+            $params[] = $fromUtc;
+        }
+        if ($toUtc !== null) {
+            $where .= ' AND c.created_at < ?';
+            $params[] = $toUtc;
+        }
+        return [$aggJoin, $where, $params];
+    }
+
+    /** Tier/birth-month filters computed app-side (calendars); everything else in SQL. */
+    private function rowPassesPhpFilters(array $row, string $tier, string $birthMonth, array $tiers): bool
+    {
+        if ($tier !== '' && ctype_digit($tier)) {
+            $ltv = (int)($row['agg_ltv'] ?? 0);
+            $orders = (int)($row['agg_orders'] ?? 0);
+            $rowTier = \App\Support\Loyalty::pick($tiers, $ltv, $orders);
+            if ($rowTier === null || (string)$rowTier['id'] !== (string)$tier) {
+                return false;
+            }
+        }
+        if ($birthMonth !== '' && ctype_digit($birthMonth)) {
+            if (empty($row['birth_date'])) {
+                return false;
+            }
+            $j = \App\Support\Jalali::fromGregorianDate(new \DateTimeImmutable($row['birth_date'], new \DateTimeZone('UTC')));
+            if ((int)$j['jm'] !== (int)$birthMonth) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Full filtered customer set (cap 2000), with tier/LTV attached — for export.
+     * @return array<int,array<string,mixed>>
+     */
+    private function filteredCustomerRows(int $cap = 2000): array
+    {
+        $f = $this->readFilters();
+        [$aggJoin, $where, $params] = $this->buildCustomerWhere($f);
+        $tiers = \App\Support\Loyalty::tiers();
+        $baseSelect = "SELECT c.*, u.full_name AS assigned_name, agg.agg_ltv, agg.agg_orders, agg.agg_last_purchase
+            FROM customers c
+            LEFT JOIN users u ON u.id = c.assigned_to
+            {$aggJoin}
+            WHERE {$where}";
+        $needsPhpFilter = ($f['tier'] !== '' && ctype_digit($f['tier'])) || ($f['birthMonth'] !== '' && ctype_digit($f['birthMonth']));
+        if ($needsPhpFilter) {
+            $rows = Database::all($baseSelect . ' ORDER BY c.id DESC', $params);
+            $rows = array_values(array_filter($rows, fn(array $row): bool => $this->rowPassesPhpFilters($row, $f['tier'], $f['birthMonth'], $tiers)));
+            $rows = array_slice($rows, 0, $cap);
+        } else {
+            $rows = Database::all($baseSelect . ' ORDER BY c.id DESC LIMIT ' . $cap, $params);
+        }
+        foreach ($rows as &$row) {
+            $ltv = (int)($row['agg_ltv'] ?? 0);
+            $orders = (int)($row['agg_orders'] ?? 0);
+            $row['agg_ltv'] = $ltv;
+            $row['agg_orders'] = $orders;
+            $row['tier'] = \App\Support\Loyalty::pick($tiers, $ltv, $orders);
+        }
+        unset($row);
+        return $rows;
+    }
+
+    /** GET /customers/export.xlsx — Excel (SpreadsheetML/OOXML) of the filtered set (FR-12). */
+    public function exportExcel(): void
+    {
+        $user = Auth::requireLogin();
+        if (!$this->canViewAny()) {
+            throw new \App\Core\HttpException(403, 'forbidden');
+        }
+        $rows = $this->filteredCustomerRows();
+        [$itemsSheet, $itemCount, $truncated] = $this->purchaseItemsSheet($rows);
+        $channelLabels = self::CHANNEL_LABELS;
+        $main = ['ردیف', 'نام مشتری', 'موبایل', 'موبایل ۲', 'شهر', 'کانال', 'نوع', 'شناسه ملی', 'کد اقتصادی', 'لول', 'مجموع خرید', 'تعداد فاکتور', 'آخرین خرید', 'فروشنده', 'عضویت از'];
+        $sheet1 = [$main];
+        $i = 0;
+        foreach ($rows as $r) {
+            $i++;
+            $sheet1[] = [
+                (string)$i,
+                (string)$r['full_name'],
+                (string)$r['phone'],
+                (string)($r['phone2'] ?? ''),
+                (string)($r['city'] ?? ''),
+                $channelLabels[$r['channel']] ?? (string)$r['channel'],
+                $r['type'] === 'organization' ? 'حقوقی / سازمانی' : 'حقیقی',
+                (string)($r['national_id'] ?? ''),
+                (string)($r['economic_code'] ?? ''),
+                $r['tier']['name_fa'] ?? '',
+                (string)(int)$r['agg_ltv'],
+                (string)(int)$r['agg_orders'],
+                $r['agg_last_purchase'] ? Jalali::format($r['agg_last_purchase'], 'date') : '',
+                (string)($r['assigned_name'] ?? ''),
+                Jalali::format($r['created_at'], 'date'),
+            ];
+        }
+        $sheets = [
+            ['name' => 'مشتریان', 'rows' => $sheet1, 'rtl' => true],
+            ['name' => 'محصولات خریداری‌شده', 'rows' => $itemsSheet, 'rtl' => true],
+        ];
+        $xlsx = \App\Support\Xlsx::build($sheets);
+        Audit::log('customers.export', 'customers', null, ['via' => 'xlsx', 'rows' => count($rows), 'items_rows' => $itemCount, 'items_truncated' => $truncated]);
+        \App\Core\Response::download('crm-gaz-customers.xlsx', $xlsx, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
+    /** GET /customers/export.pdf — printable RTL report (browser «Save as PDF») (FR-12). */
+    public function exportPdf(): void
+    {
+        $user = Auth::requireLogin();
+        if (!$this->canViewAny()) {
+            throw new \App\Core\HttpException(403, 'forbidden');
+        }
+        $rows = $this->filteredCustomerRows();
+        [$itemsSheet] = $this->purchaseItemsSheet($rows);
+        Audit::log('customers.export', 'customers', null, ['via' => 'pdf', 'rows' => count($rows)]);
+        View::render('exports/customers-print', [
+            'customers' => $rows,
+            'itemsSheet' => $itemsSheet,
+            'channelLabels' => self::CHANNEL_LABELS,
+            'generatedAt' => Clock::nowUtcString(),
+        ], 'layouts/print');
+    }
+
+    /**
+     * Line-item purchase history for the given customer rows — one spreadsheet-ready sheet.
+     * @return array{0:array<int,array<int,string>>,1:int,2:bool} [sheet, itemCount, truncated]
+     */
+    private function purchaseItemsSheet(array $rows): array
+    {
+        $sheet = [['نام مشتری', 'شماره فاکتور', 'تاریخ (جلالی)', 'نام محصول', 'تعداد', 'مبلغ کل سطر', 'مبلغ فاکتور']];
+        if ($rows === []) {
+            return [$sheet, 0, false];
+        }
+        $ids = array_map(static fn(array $r): int => (int)$r['id'], $rows);
+        $names = [];
+        foreach ($rows as $r) {
+            $names[(int)$r['id']] = (string)$r['full_name'];
+        }
+        $cap = 5000;
+        $itemCount = 0;
+        $truncated = false;
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $items = Database::all(
+            "SELECT i.id AS invoice_id, i.customer_id, i.number, i.grand_total, i.created_at, ii.name_snapshot, ii.qty, ii.line_total
+             FROM invoices i JOIN invoice_items ii ON ii.invoice_id = i.id
+             WHERE i.status = 'active' AND i.customer_id IN ({$marks})
+             ORDER BY i.id DESC, ii.id ASC",
+            $ids
+        );
+        foreach ($items as $item) {
+            if ($itemCount >= $cap) {
+                $truncated = true;
+                break;
+            }
+            $sheet[] = [
+                $names[(int)$item['customer_id']] ?? '',
+                (string)$item['number'],
+                Jalali::format($item['created_at'], 'date'),
+                (string)$item['name_snapshot'],
+                (string)(int)$item['qty'],
+                (string)(int)$item['line_total'],
+                (string)(int)$item['grand_total'],
+            ];
+            $itemCount++;
+        }
+        return [$sheet, $itemCount, $truncated];
+    }
+
     private function jalaliRangeToUtc(string $fromJalali, string $toJalali): array
     {
         $parse = static function (string $s): ?string {
