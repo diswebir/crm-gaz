@@ -366,3 +366,13 @@ table.table { width: 100%; border-collapse: collapse; font-size: .88rem; }
 .progress { height: 10px; border-radius: 999px; background: var(--color-surface-2); border: 1px solid var(--color-border); overflow: hidden; }
 .progress > i { display: block; height: 100%; background: linear-gradient(90deg, var(--color-primary), var(--color-accent)); border-radius: 999px; transition: width .35s ease; }
 @media (prefers-reduced-motion: reduce) { .progress > i { transition: none; } }
+
+/* FR-04 palette v1.5: active item + section chips */
+.search-item.active, .search-item:focus-visible { background: var(--color-surface-2); outline: none; border-inline-start: 3px solid var(--color-primary); padding-inline-start: 9px; }
+.search-item-static { cursor: default; }
+.search-type-customer { color: var(--color-primary); }
+.search-type-organization { color: var(--color-accent); }
+.search-type-product { color: var(--color-warning); }
+.search-type-invoice { color: var(--color-success); }
+.search-type-check { color: var(--color-danger); }
+.search-type-staff { color: var(--color-text-muted); }

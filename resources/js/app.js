@@ -78,32 +78,66 @@
     });
   });
 
-  // ===== Global search (Ctrl/Cmd+K) =====
+  // ===== Global search (Ctrl/Cmd+K) — full palette with keyboard navigation =====
   var input = document.getElementById('global-search');
   var box = document.getElementById('search-results');
   var debounce = null;
+  var activeIndex = -1;
+  var TYPE_LABELS = { customer: 'مشتری', organization: 'سازمان', product: 'محصول', invoice: 'فاکتور', check: 'چک', staff: 'کارمند' };
 
-  function closeResults() { if (box) { box.classList.remove('open'); box.innerHTML = ''; } }
+  function closeResults() {
+    if (box) { box.classList.remove('open'); box.innerHTML = ''; }
+    activeIndex = -1;
+  }
+
+  function activeItems() {
+    return box ? Array.prototype.slice.call(box.querySelectorAll('a.search-item')) : [];
+  }
+
+  function setActive(next) {
+    var items = activeItems();
+    if (!items.length) { activeIndex = -1; return; }
+    activeIndex = (next + items.length) % items.length;
+    items.forEach(function (el, i) {
+      if (i === activeIndex) {
+        el.classList.add('active');
+        el.setAttribute('aria-selected', 'true');
+        if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+      } else {
+        el.classList.remove('active');
+        el.removeAttribute('aria-selected');
+      }
+    });
+  }
 
   function renderResults(items) {
     if (!box) return;
     box.innerHTML = '';
+    activeIndex = -1;
     if (!items.length) {
       var empty = document.createElement('div');
-      empty.className = 'search-item';
-      empty.innerHTML = '<b>نتیجه‌ای یافت نشد</b>';
+      empty.className = 'search-item search-item-static';
+      var emptyB = document.createElement('b');
+      emptyB.textContent = 'نتیجه‌ای یافت نشد';
+      empty.appendChild(emptyB);
       box.appendChild(empty);
     } else {
       items.forEach(function (item) {
         var a = document.createElement('a');
         a.className = 'search-item';
         a.href = APP_BASE + item.url;
+        a.setAttribute('role', 'option');
         var spanType = document.createElement('span');
-        spanType.className = 'search-type';
-        spanType.textContent = item.type === 'customer' ? 'مشتری' : item.type === 'product' ? 'محصول' : 'فاکتور';
+        spanType.className = 'search-type search-type-' + (item.type || 'other');
+        spanType.textContent = TYPE_LABELS[item.type] || 'آیتم';
         var b = document.createElement('b'); b.textContent = item.label;
         var small = document.createElement('small'); small.textContent = item.sub || '';
         a.appendChild(spanType); a.appendChild(b); a.appendChild(small);
+        a.addEventListener('mousemove', function () {
+          var items = activeItems();
+          var idx = items.indexOf(a);
+          if (idx !== -1 && idx !== activeIndex) setActive(idx);
+        });
         box.appendChild(a);
       });
     }
@@ -125,6 +159,21 @@
       debounce = setTimeout(function () { doSearch(q); }, 160);
     });
     input.addEventListener('focus', function () { if (input.value.trim().length >= 2) doSearch(input.value.trim()); });
+    input.addEventListener('keydown', function (e) {
+      var open = box && box.classList.contains('open');
+      if (e.key === 'ArrowDown' && open) { e.preventDefault(); setActive(activeIndex + 1); }
+      else if (e.key === 'ArrowUp' && open) { e.preventDefault(); setActive(activeIndex - 1); }
+      else if (e.key === 'Enter' && open) {
+        var items = activeItems();
+        if (activeIndex >= 0 && items[activeIndex]) {
+          e.preventDefault();
+          window.location.href = items[activeIndex].href;
+        } else if (input.value.trim().length >= 2 && items.length) {
+          e.preventDefault();
+          window.location.href = items[0].href;
+        }
+      }
+    });
     document.addEventListener('keydown', function (e) {
       var mod = e.ctrlKey || e.metaKey;
       if (mod && (e.key === 'k' || e.key === 'K')) {
