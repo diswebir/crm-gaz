@@ -1,0 +1,24 @@
+# ============================================
+# CRM گز — cPanel/Apache hardened config
+# ============================================
+Options -Indexes
+DirectoryIndex index.php
+
+RewriteEngine On
+
+# Never serve sensitive areas directly (views must render via the front controller only)
+RewriteRule ^(app|config|storage|database|docs|tests|build|\.github|resources/views)(/|$) - [F,L,NC]
+
+# Route everything else through the front controller
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
+
+# Security headers
+Header set X-Content-Type-Options "nosniff"
+Header set X-Frame-Options "SAMEORIGIN"
+Header set Referrer-Policy "strict-origin-when-cross-origin"
+Header set Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'self'; form-action 'self'"
+
+# Charset
+AddDefaultCharset utf-8
